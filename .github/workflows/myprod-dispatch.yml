@@ -25,6 +25,8 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import sys
+          import urllib.error
           import urllib.request
 
           token = os.environ['GH_TOKEN']
@@ -44,8 +46,13 @@ jobs:
               },
               method='POST',
           )
-          with urllib.request.urlopen(request, timeout=20) as response:
-              if response.status != 204:
-                  raise SystemExit(f'Dispatch falhou: HTTP {response.status}')
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  if response.status != 204:
+                      raise SystemExit(f'Dispatch falhou: HTTP {response.status}')
+          except urllib.error.HTTPError as error:
+              detail = error.read().decode('utf-8', errors='replace')
+              print(f'GitHub recusou o dispatch (HTTP {error.code}): {detail}', file=sys.stderr)
+              raise SystemExit(1)
           print(f"CI/CD do docker_myprod acionado para {os.environ['APP_SHA']}.")
           PY
