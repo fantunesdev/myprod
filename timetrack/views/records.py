@@ -13,13 +13,15 @@ from .base import TimeTrackModelFormView
 
 
 class RecordView(TimeTrackModelFormView):
+    form_uses_user = True
     model = Record
     service = RecordService
     form_class = RecordForm
     success_url = 'timetrack:record_list'
     template_names = {
         'list': 'timetrack/records/list.html', 'create': 'timetrack/records/form.html',
-        'update': 'timetrack/records/form.html', 'delete': 'timetrack/records/confirm_delete.html',
+        'update': 'timetrack/records/form.html', 'detail': 'timetrack/records/detail.html',
+        'delete': 'timetrack/records/confirm_delete.html',
     }
     page_titles = {'create': 'Novo registro', 'update': 'Editar registro'}
     form_descriptions = {'create': 'Este registro não precisa representar tempo investido.'}
@@ -34,6 +36,7 @@ class RecordModalCreateView(LoginRequiredMixin, View):
     def get_form(self, request):
         return RecordForm(
             request.POST if request.method == 'POST' else None,
+            user=request.user,
             initial={'occurred_on': timezone.localdate()},
         )
 

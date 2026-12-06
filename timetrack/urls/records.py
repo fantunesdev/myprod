@@ -7,5 +7,6 @@ urlpatterns = [
     path('registros/criar-rapido/', RecordModalCreateView.as_view(), name='record_modal_create'),
     path('registros/novo/', RecordView.as_view(action='create'), name='record_create'),
     path('registros/<int:pk>/editar/', RecordView.as_view(action='update'), name='record_update'),
+    path('registros/<int:pk>/', RecordView.as_view(action='detail'), name='record_detail'),
     path('registros/<int:pk>/excluir/', RecordView.as_view(action='delete'), name='record_delete'),
 ]

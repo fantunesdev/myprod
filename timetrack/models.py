@@ -144,6 +144,7 @@ class Record(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='timetrack_records')
     content = models.TextField()
     occurred_on = models.DateField(default=timezone.localdate)
+    labels = models.ManyToManyField(Label, blank=True, related_name='time_records', verbose_name='etiquetas')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -131,12 +131,13 @@
         <div class="box-body" id="records-body">
             {% if records %}<div class="tt-table-wrap">
                 <table class="tt-table tt-record-table">
-                    <thead><tr><th>Data</th><th>Registro</th></tr></thead>
+                    <thead><tr><th>Data</th><th>Registro</th><th>Ações</th></tr></thead>
                     <tbody>
                     {% for record in records %}
                     <tr>
                         <td><time class="tt-session-date" datetime="{{ record.occurred_on|date:'Y-m-d' }}"><span>{{ record.occurred_on|date:'d/m' }}</span><small>({{ record.occurred_on|date:'D'|capfirst|cut:'.' }})</small></time></td>
                         <td class="tt-record-cell">{{ record.content|linebreaksbr }}</td>
+                        <td><div class="tt-inline-actions"><a class="tt-icon-action" href="{% url 'timetrack:record_detail' record.pk %}" title="Ver registro" aria-label="Ver registro"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></a><a class="tt-icon-action" href="{% url 'timetrack:record_update' record.pk %}" title="Editar registro" aria-label="Editar registro"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a></div></td>
                     </tr>
                     {% endfor %}
                     </tbody>

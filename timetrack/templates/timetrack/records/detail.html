@@ -1,0 +1,14 @@
+{% extends 'index.html' %}
+{% load static %}
+{% block title %}Registro · Tempo{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'myprod_timetrack/timetrack.css' %}">{% endblock %}
+{% block content %}
+<div class="tt-page">
+    <div class="tt-heading"><div><p class="tt-eyebrow">TEMPO</p><h1>Registro</h1></div><div class="tt-actions"><a class="btn" href="{% url 'timetrack:week_current' %}">Voltar à semana</a><a class="btn btn-primary" href="{% url 'timetrack:record_update' object.pk %}">Editar registro</a></div></div>
+    <article class="tt-panel tt-record">
+        <div class="tt-record-meta"><time>{{ object.occurred_on|date:'j \d\e F \d\e Y' }}</time><span>Criado em {{ object.created_at|date:'j \d\e F \d\e Y, H:i' }}</span></div>
+        <div class="tt-record-content">{{ object.content|linebreaks }}</div>
+        <div class="tt-record-labels"><strong>Etiquetas</strong>{% for label in object.labels.all %}<span class="tt-label">{{ label.name }}</span>{% empty %}<span class="tt-muted">Nenhuma etiqueta</span>{% endfor %}</div>
+    </article>
+</div>
+{% endblock %}
