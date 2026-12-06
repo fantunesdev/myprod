@@ -40,7 +40,10 @@ class TimeEntryForm(BaseForm):
         self.fields['labels'].queryset = labels
         concepts = ConceptService.get_queryset(user)
         if self.instance and self.instance.pk:
-            concepts = concepts | Concept.objects.filter(pk__in=self.instance.concepts.all())
+            concepts = Concept.objects.filter(
+                Q(pk__in=concepts.values('pk'))
+                | Q(pk__in=self.instance.concepts.values('pk'))
+            )
         self.fields['concepts'].queryset = concepts.distinct()
         self.fields['description'].label = 'Descrição'
         self.fields['notes'].label = 'Anotações'
