@@ -265,7 +265,8 @@ class SessionTests(TimeTrackTestCase):
     def test_week_add_session_control_is_an_icon_button_for_the_modal(self):
         response = self.client.get(reverse('timetrack:week_current'))
         self.assertContains(response, 'fa-plus')
-        self.assertContains(response, 'data-session-modal-url="/tempo/sessoes/rapida/"')
+        modal_url = reverse('timetrack:session_quick_create')
+        self.assertContains(response, f'data-session-modal-url="{modal_url}"')
 
     def test_running_session_can_be_edited_without_changing_timer_duration(self):
         entry = TimeEntry.objects.create(
