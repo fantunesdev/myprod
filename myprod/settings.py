@@ -29,6 +29,12 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+# Keep the Vite dev server opt-in so production never points at localhost by default.
+VITE_DEV_SERVER = os.getenv('VITE_DEV_SERVER', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
+VITE_DEV_SERVER_URL = os.getenv(
+    'VITE_DEV_SERVER_URL',
+    'http://localhost:5173/static/myprod_timetrack_app',
+).rstrip('/')
 
 ALLOWED_HOSTS = [value.strip() for value in os.getenv('ALLOWED_HOSTS', '').split(',') if value.strip()]
 CORS_ALLOWED_ORIGINS = [value.strip() for value in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if value.strip()]

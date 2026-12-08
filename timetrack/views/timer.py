@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.views import View
 
 from timetrack.models import TimeEntry
@@ -36,6 +37,11 @@ class TimerActionView(LoginRequiredMixin, View):
                 'timer_started_at': entry.timer_started_at.isoformat() if entry.timer_started_at else None,
                 'description': entry.description,
                 'occurred_on': entry.occurred_on.isoformat(),
+                'actions': {
+                    'pause': reverse('timetrack:timer_action', args=[entry.pk, 'pausar']),
+                    'resume': reverse('timetrack:timer_action', args=[entry.pk, 'retomar']),
+                    'finish': reverse('timetrack:timer_action', args=[entry.pk, 'finalizar']),
+                },
             })
         return redirect('timetrack:week', year=entry.occurred_on.isocalendar().year,
                          week=entry.occurred_on.isocalendar().week)

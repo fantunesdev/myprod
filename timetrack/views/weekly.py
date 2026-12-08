@@ -1,9 +1,11 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
@@ -57,6 +59,20 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
         ]
         previous_week, next_week = week_start - timedelta(days=7), week_start + timedelta(days=7)
         running_entry = TimeEntryService.get_queryset(request.user).filter(status=TimeEntry.Status.RUNNING).first()
+        timer_data = None
+        if running_entry:
+            timer_data = {
+                'id': running_entry.pk,
+                'description': running_entry.description,
+                'status': running_entry.status,
+                'durationSeconds': running_entry.duration_seconds,
+                'timerStartedAt': running_entry.timer_started_at.isoformat(),
+                'actions': {
+                    'pause': reverse('timetrack:timer_action', args=[running_entry.pk, 'pausar']),
+                    'resume': reverse('timetrack:timer_action', args=[running_entry.pk, 'retomar']),
+                    'finish': reverse('timetrack:timer_action', args=[running_entry.pk, 'finalizar']),
+                },
+            }
         return render(request, 'timetrack/week/overview.html', {
             'entries': rows, 'week_start': week_start, 'week_end': week_end - timedelta(days=1),
             'records': records,
@@ -84,4 +100,7 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
             'grouping': grouping,
             'selected_totals': selected_totals,
             'running_entry': running_entry,
+            'timer_data': timer_data,
+            'vite_dev_server': settings.VITE_DEV_SERVER,
+            'vite_dev_server_url': settings.VITE_DEV_SERVER_URL,
         })

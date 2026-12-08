@@ -21,21 +21,25 @@
         <a href="{% url 'timetrack:week' next_year next_week %}?agrupar={% if grouping == 'concepts' %}conceitos{% else %}etiquetas{% endif %}" aria-label="Próxima semana" title="Próxima semana"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
     </nav>
 
-    {% if running_entry %}
-    <section class="tt-running" aria-live="polite">
-        <div>
-            <span class="tt-live-dot"></span><strong>Cronômetro em andamento</strong>
-            <span>{{ running_entry.description }}</span>
-            <time class="tt-running-clock" data-running-clock
-                  data-started-at="{{ running_entry.timer_started_at|date:'c' }}"
-                  data-base-seconds="{{ running_entry.duration_seconds }}">00:00:00</time>
-        </div>
-        <div class="tt-inline-actions">
-            <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'pausar' %}">{% csrf_token %}<button class="btn" type="submit">Pausar</button></form>
-            <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'finalizar' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Finalizar</button></form>
-        </div>
-    </section>
-    {% endif %}
+    {{ timer_data|json_script:'timetrack-timer-data' }}
+    <form id="timetrack-csrf-form" hidden>{% csrf_token %}</form>
+    <div id="timetrack-timer-root">
+        {% if running_entry %}
+        <section class="tt-running" aria-live="polite">
+            <div>
+                <span class="tt-live-dot"></span><strong>Cronômetro em andamento</strong>
+                <span>{{ running_entry.description }}</span>
+                <time class="tt-running-clock" data-running-clock
+                      data-started-at="{{ running_entry.timer_started_at|date:'c' }}"
+                      data-base-seconds="{{ running_entry.duration_seconds }}">00:00:00</time>
+            </div>
+            <div class="tt-inline-actions">
+                <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'pausar' %}">{% csrf_token %}<button class="btn" type="submit">Pausar</button></form>
+                <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'finalizar' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Finalizar</button></form>
+            </div>
+        </section>
+        {% endif %}
+    </div>
 
     {% if messages %}
         {% for message in messages %}<div class="tt-message" role="status">{{ message }}</div>{% endfor %}
@@ -97,7 +101,7 @@
                 <thead><tr><th>Data</th><th>Descrição</th><th>Classificação</th><th>Situação</th><th class="tt-number">Tempo</th><th></th></tr></thead>
                 <tbody>
                 {% for row in entries %}
-                <tr data-label-ids="{% for label in row.effective_labels %}{% if not forloop.first %},{% endif %}{{ label.pk }}{% endfor %}" data-concept-ids="{% for concept in row.effective_concepts %}{% if not forloop.first %},{% endif %}{{ concept.pk }}{% endfor %}">
+                <tr data-entry-id="{{ row.entry.pk }}" data-label-ids="{% for label in row.effective_labels %}{% if not forloop.first %},{% endif %}{{ label.pk }}{% endfor %}" data-concept-ids="{% for concept in row.effective_concepts %}{% if not forloop.first %},{% endif %}{{ concept.pk }}{% endfor %}">
                     <td><time class="tt-session-date" datetime="{{ row.entry.occurred_on|date:'Y-m-d' }}"><span>{{ row.entry.occurred_on|date:'d/m' }}</span><small>({{ row.entry.occurred_on|date:'D'|capfirst|cut:'.' }})</small></time></td>
                     <td class="tt-session-description"><strong>{{ row.entry.description|linebreaksbr }}</strong>{% if row.entry.notes %}<span>{{ row.entry.notes|truncatechars:120 }}</span>{% endif %}</td>
                     <td>{% for label in row.effective_labels %}<span class="tt-label">{{ label.name }}</span>{% endfor %}{% for concept in row.effective_concepts %}<span class="tt-label">{{ concept.name }}</span>{% endfor %}{% if not row.effective_labels and not row.effective_concepts %}<span class="tt-muted">—</span>{% endif %}</td>
@@ -160,7 +164,20 @@
 {{ chart_labels|json_script:'label-chart-names' }}
 {{ chart_hours|json_script:'label-chart-hours' }}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
-<script src="{% static 'myprod_timetrack/week.js' %}?v=20261208-clock-hhmmss" defer></script>
+<script src="{% static 'myprod_timetrack/week.js' %}?v=20261208-clock-hhmmss-2" defer></script>
 <script src="{% static 'myprod_timetrack/action-modal.js' %}?v=20261208-timer-start-2" defer></script>
 <script src="{% static 'myprod_timetrack/session-labels.js' %}?v=20261205-tree-picker-4" defer></script>
+{% if vite_dev_server %}
+<script type="module">
+    import RefreshRuntime from '{{ vite_dev_server_url }}/@react-refresh';
+    RefreshRuntime.injectIntoGlobalHook(window);
+    window.$RefreshReg$ = () => {};
+    window.$RefreshSig$ = () => type => type;
+    window.__vite_plugin_react_preamble_installed__ = true;
+</script>
+<script type="module" src="{{ vite_dev_server_url }}/@vite/client"></script>
+<script type="module" src="{{ vite_dev_server_url }}/timetrack/frontend/src/entry.jsx"></script>
+{% else %}
+<script type="module" src="{% static 'myprod_timetrack_app/assets/timetrack.js' %}"></script>
+{% endif %}
 {% endblock %}

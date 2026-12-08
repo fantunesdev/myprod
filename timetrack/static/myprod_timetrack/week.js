@@ -67,9 +67,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const runningClocks = Array.from(document.querySelectorAll('[data-running-clock]'));
     if (!runningRows.length && !runningClocks.length) return;
 
-    const startedAt = Date.parse((runningRows[0] || runningClocks[0]).dataset.startedAt);
-    const baseSeconds = Number((runningRows[0] || runningClocks[0]).dataset.baseSeconds || 0);
+    let startedAt = Date.parse((runningRows[0] || runningClocks[0]).dataset.startedAt);
+    let baseSeconds = Number((runningRows[0] || runningClocks[0]).dataset.baseSeconds || 0);
     const renderedSeconds = Number(runningRows[0]?.dataset.renderedSeconds || baseSeconds);
+    let timerStatus = 'running';
     const sessionIsInSelectedWeek = runningRows.length > 0;
     const totalNode = document.querySelector('[data-live-total]');
     const initialTotal = totalNode ? Number(totalNode.dataset.seconds) : 0;
@@ -80,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const groupIds = row ? (row.closest('tr').dataset[grouping === 'concepts' ? 'conceptIds' : 'labelIds'] || '').split(',').filter(Boolean) : [];
 
     const update = () => {
-        const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+        const elapsed = timerStatus === 'running' ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0;
         const currentSeconds = baseSeconds + elapsed;
         const delta = currentSeconds - renderedSeconds;
         runningRows.forEach(node => { node.textContent = formatDuration(currentSeconds); });
@@ -99,6 +100,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (chart) chart.update(0);
     };
+
+    window.addEventListener('timetrack:timer-updated', event => {
+        const timer = event.detail;
+        const row = runningRows[0]?.closest('tr');
+        if (!row || Number(row.dataset.entryId) !== Number(timer.id)) return;
+
+        timerStatus = timer.status;
+        baseSeconds = timer.duration_seconds;
+        startedAt = timer.timer_started_at ? Date.parse(timer.timer_started_at) : 0;
+
+        const statusNode = row.querySelector('.tt-status');
+        if (statusNode) {
+            statusNode.className = `tt-status tt-status-${timer.status}`;
+            statusNode.textContent = timer.status === 'running'
+                ? 'Em andamento'
+                : timer.status === 'paused' ? 'Pausada' : 'Concluída';
+        }
+
+        const durationNode = runningRows[0];
+        if (timer.status === 'running') {
+            durationNode.dataset.startedAt = timer.timer_started_at;
+            durationNode.dataset.baseSeconds = String(timer.duration_seconds);
+            durationNode.dataset.renderedSeconds = String(renderedSeconds);
+        } else {
+            durationNode.removeAttribute('data-live-entry');
+            durationNode.removeAttribute('data-started-at');
+            durationNode.removeAttribute('data-base-seconds');
+            durationNode.removeAttribute('data-rendered-seconds');
+        }
+
+        update();
+    });
 
     update();
     window.setInterval(update, 1000);
