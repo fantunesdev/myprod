@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -265,11 +265,9 @@ class SessionTests(TimeTrackTestCase):
         self.assertEqual(entry.description, 'Prática de baixo')
         self.assertEqual(entry.duration_seconds, 5400)
 
-    def test_week_add_session_control_is_an_icon_button_for_the_modal(self):
+    def test_week_payload_exposes_quick_session_url(self):
         response = self.client.get(reverse('timetrack:week_current'))
-        self.assertContains(response, 'fa-plus')
-        modal_url = reverse('timetrack:session_quick_create')
-        self.assertContains(response, f'data-session-modal-url="{modal_url}"')
+        self.assertEqual(response.context['page_data']['urls']['quickSession'], reverse('timetrack:session_quick_create'))
 
     def test_running_session_can_be_edited_without_changing_timer_duration(self):
         entry = TimeEntry.objects.create(
@@ -323,21 +321,19 @@ class SessionTests(TimeTrackTestCase):
         self.assertContains(response, reverse('timetrack:record_modal_create'))
         self.assertEqual(list(response.context['records']), [current_record])
 
-    def test_week_session_actions_use_edit_and_duplicate_icons(self):
+    def test_week_payload_exposes_session_action_urls(self):
         entry = TimeEntry.objects.create(
             user=self.user, description='Prática', occurred_on=timezone.localdate(), duration_seconds=60,
         )
 
         response = self.client.get(reverse('timetrack:week_current'))
 
-        self.assertContains(response, 'fa-pen-to-square')
-        self.assertContains(response, 'fa-copy')
-        self.assertContains(response, 'fa-file-lines action-icon')
-        self.assertContains(response, timezone.localdate().strftime('%d/%m'))
-        self.assertContains(response, reverse('timetrack:session_modal_detail', args=[entry.pk]))
-        self.assertContains(response, reverse('timetrack:session_edit_modal', args=[entry.pk]))
-        self.assertContains(response, 'data-session-modal-title="Duplicar sessão"')
-        self.assertContains(response, reverse('timetrack:session_duplicate', args=[entry.pk]))
+        row = response.context['page_data']['entries'][0]
+        self.assertEqual(row['id'], entry.pk)
+        self.assertEqual(row['occurredOn'], timezone.localdate().isoformat())
+        self.assertEqual(row['urls']['detail'], reverse('timetrack:session_modal_detail', args=[entry.pk]))
+        self.assertEqual(row['urls']['edit'], reverse('timetrack:session_edit_modal', args=[entry.pk]))
+        self.assertEqual(row['urls']['duplicate'], reverse('timetrack:session_duplicate', args=[entry.pk]))
 
     def test_session_detail_modal_shows_details_and_is_user_scoped(self):
         entry = TimeEntry.objects.create(
@@ -357,13 +353,23 @@ class SessionTests(TimeTrackTestCase):
         self.assertContains(response, '1h 01m')
         self.assertEqual(private_response.status_code, 404)
 
-    def test_week_navigation_and_label_management_use_accessible_icons(self):
+    def test_week_payload_exposes_navigation_and_classification_urls(self):
         response = self.client.get(reverse('timetrack:week_current'))
-        self.assertContains(response, 'fa-chevron-left')
-        self.assertContains(response, 'fa-calendar')
-        self.assertContains(response, 'fa-chevron-right')
-        self.assertContains(response, 'fa-tags')
-        self.assertContains(response, 'aria-label="Gerenciar etiquetas"')
+        page = response.context['page_data']
+        week_start = date.fromisoformat(page['week']['start'])
+        previous_week = (week_start - timedelta(days=7)).isocalendar()
+        next_week = (week_start + timedelta(days=7)).isocalendar()
+        self.assertEqual(
+            page['week']['previousUrl'].split('?')[0],
+            reverse('timetrack:week', args=[previous_week.year, previous_week.week]),
+        )
+        self.assertEqual(
+            page['week']['nextUrl'].split('?')[0],
+            reverse('timetrack:week', args=[next_week.year, next_week.week]),
+        )
+        self.assertIn('?agrupar=conceitos', page['week']['currentUrl'])
+        self.assertEqual(page['urls']['labels'], reverse('timetrack:label_list'))
+        self.assertEqual(page['urls']['concepts'], reverse('timetrack:concept_list'))
 
     def test_label_summaries_can_overlap_but_week_total_counts_session_once(self):
         first_label = Label.objects.create(owner=self.user, name='A')
@@ -503,9 +509,8 @@ class ConceptAndTreeTests(TimeTrackTestCase):
         response = self.client.get(reverse('timetrack:tree_detail', args=[tree.pk]))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'data-open-tree-label-dialog')
-        self.assertContains(response, 'data-quick-label-form')
-        branch = response.context['tree_branches'][0]
+        self.assertEqual(response.context['page_data']['section'], 'tree-detail')
+        branch = response.context['page_data']['branches'][0]
         self.assertEqual(branch['name'], 'Música')
         self.assertEqual(branch['children'][0]['name'], 'Repertório')
         self.assertEqual(branch['children'][0]['children'][0]['name'], 'Dream Theater')
@@ -595,11 +600,13 @@ class ConceptAndTreeTests(TimeTrackTestCase):
         child = Label.objects.create(owner=self.user, name='Child')
         tree = LabelTree.objects.create(owner=self.user, name='No cycles')
         LabelTreeRelation.objects.create(tree=tree, source_label=child, related_label=parent)
-        response = self.client.post(reverse('timetrack:tree_detail', args=[tree.pk]), {
+        response = self.client.post(reverse('timetrack:classification_api'), {
+            'section': 'tree-detail', 'action': 'relation-add', 'id': str(tree.pk),
             'source_label': str(parent.pk), 'related_label': str(child.pk),
         })
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'ciclo')
+        self.assertEqual(response.status_code, 400)
+        errors = response.json()['errors']
+        self.assertIn('ciclo', str(errors).lower())
         self.assertEqual(tree.relations.count(), 1)
 
     def test_weekly_concept_toggle_uses_the_same_week_and_full_session_duration(self):

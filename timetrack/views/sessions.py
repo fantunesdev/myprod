@@ -41,6 +41,15 @@ def form_value(form, name):
 
 
 def session_form_payload(form, form_action, *, title, submit_label, can_start_timer=False, delete_url=None, source=None):
+    values = {
+        'description': form_value(form, 'description') or '',
+        'notes': form_value(form, 'notes') or '',
+        'occurred_on': form_value(form, 'occurred_on') or '',
+        'labels': form_value(form, 'labels') or [],
+        'concepts': form_value(form, 'concepts') or [],
+    }
+    if 'duration_minutes' in form.fields:
+        values['duration_minutes'] = form_value(form, 'duration_minutes') or ''
     return {
         'kind': 'session-form',
         'title': title,
@@ -51,14 +60,7 @@ def session_form_payload(form, form_action, *, title, submit_label, can_start_ti
         'deleteUrl': delete_url,
         'sourceDescription': source.description if source else None,
         'includeDuration': 'duration_minutes' in form.fields,
-        'values': {
-            'description': form_value(form, 'description') or '',
-            'notes': form_value(form, 'notes') or '',
-            'occurred_on': form_value(form, 'occurred_on') or '',
-            'duration_minutes': form_value(form, 'duration_minutes') or '',
-            'labels': form_value(form, 'labels') or [],
-            'concepts': form_value(form, 'concepts') or [],
-        },
+        'values': values,
         'labels': [{'id': label.pk, 'name': label.name} for label in form.fields['labels'].queryset],
         'concepts': [{'id': concept.pk, 'name': concept.name} for concept in form.fields['concepts'].queryset],
         **classification_context(form.user),
