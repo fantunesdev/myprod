@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 
@@ -20,8 +20,22 @@ class TimerActionView(LoginRequiredMixin, View):
         try:
             entry = TimeEntryService.change_timer_state(entry.pk, request.user, service_action)
         except ActiveTimerExists:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'updated': False, 'error': 'Já existe outro cronômetro em andamento.'}, status=409)
             messages.error(request, 'Já existe outro cronômetro em andamento.')
         except InvalidTimerState:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'updated': False, 'error': 'O cronômetro já foi atualizado.'}, status=409)
             messages.info(request, 'O cronômetro já foi atualizado.')
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'updated': True,
+                'id': entry.pk,
+                'status': entry.status,
+                'duration_seconds': entry.duration_seconds,
+                'timer_started_at': entry.timer_started_at.isoformat() if entry.timer_started_at else None,
+                'description': entry.description,
+                'occurred_on': entry.occurred_on.isoformat(),
+            })
         return redirect('timetrack:week', year=entry.occurred_on.isocalendar().year,
                          week=entry.occurred_on.isocalendar().week)

@@ -87,18 +87,23 @@
         status.textContent = 'Salvando…';
         form.querySelectorAll('button').forEach(button => { button.disabled = true; });
         try {
-            const response = await fetch(form.action, {
+            const formData = new FormData(form);
+            if (event.submitter?.name) formData.append(event.submitter.name, event.submitter.value);
+            const response = await fetch(form.getAttribute('action'), {
                 method: 'POST',
-                body: new FormData(form),
+                body: formData,
                 headers: {'X-Requested-With': 'XMLHttpRequest'},
             });
-            if (!response.ok) throw new Error('Não foi possível salvar a sessão.');
             if (response.headers.get('Content-Type')?.includes('application/json')) {
                 const result = await response.json();
-                if (!result.saved) throw new Error('Não foi possível salvar a sessão.');
+                if (!response.ok || !result.saved) {
+                    const messages = Object.values(result.errors || {}).flat();
+                    throw new Error(messages.join(' ') || 'Não foi possível salvar a sessão.');
+                }
                 window.location.reload();
                 return;
             }
+            if (!response.ok) throw new Error('Não foi possível salvar a sessão.');
             content.innerHTML = await response.text();
             window.dispatchEvent(new Event('timetrack:modal-content-loaded'));
             status.textContent = 'Confira os campos indicados.';

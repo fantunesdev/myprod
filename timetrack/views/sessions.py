@@ -1,4 +1,5 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -94,26 +95,51 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
     template_name = 'timetrack/components/modal_form.html'
 
     def get(self, request):
-        form = TimeEntryForm(user=request.user, initial={'occurred_on': timezone.localdate()})
+        form = TimeEntryForm(
+            user=request.user,
+            initial={'occurred_on': timezone.localdate()},
+            timer_mode=True,
+        )
         return render(request, self.template_name, {
             'form': form,
             'form_action': reverse('timetrack:session_quick_create'),
             'submit_label': 'Criar sessão',
             'card_title': 'Dados da sessão',
+            'enable_timer_start': True,
             'show_quick_label_button': True,
             **classification_context(request.user),
         })
 
     def post(self, request):
-        form = TimeEntryForm(request.POST, user=request.user)
+        timer_mode = request.POST.get('action') == 'start_timer'
+        form = TimeEntryForm(request.POST, user=request.user, timer_mode=timer_mode)
+        if form.is_valid() and not timer_mode and form.cleaned_data.get('duration_minutes') is None:
+            form.add_error('duration_minutes', 'Informe a duração da sessão.')
         if form.is_valid():
-            entry = TimeEntryService.create(form, user=request.user)
-            return JsonResponse({'saved': True, 'id': entry.pk}, status=201)
+            try:
+                entry = TimeEntryService.create(form, user=request.user)
+            except ValidationError as error:
+                form.add_error(None, ' '.join(error.messages))
+            else:
+                return JsonResponse({
+                    'saved': True,
+                    'id': entry.pk,
+                    'status': entry.status,
+                    'timer_started_at': entry.timer_started_at.isoformat() if entry.timer_started_at else None,
+                    'duration_seconds': entry.duration_seconds,
+                }, status=201)
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            errors = {
+                field: [error['message'] for error in field_errors]
+                for field, field_errors in form.errors.get_json_data().items()
+            }
+            return JsonResponse({'saved': False, 'errors': errors}, status=400)
         return render(request, self.template_name, {
             'form': form,
             'form_action': reverse('timetrack:session_quick_create'),
             'submit_label': 'Criar sessão',
             'card_title': 'Dados da sessão',
+            'enable_timer_start': True,
             'show_quick_label_button': True,
             **classification_context(request.user),
         })

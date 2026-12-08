@@ -2,13 +2,13 @@
 {% load static %}
 
 {% block title %}Tempo{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'myprod_timetrack/timetrack.css' %}?v=20261205-tree-picker-4">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'myprod_timetrack/timetrack.css' %}?v=20261208-session-columns-5">{% endblock %}
 
 {% block content %}
 <div class="tt-page" data-grouping="{{ grouping }}">
     <div class="tt-heading">
         <div>
-            <p class="tt-eyebrow">TEMPO</p>
+            <p class="tt-eyebrow">REGISTRO DE TEMPO</p>
             <h1>Visão semanal</h1>
             <p>{{ week_start|date:'j \d\e F' }} – {{ week_end|date:'j \d\e F \d\e Y' }} · Semana {{ iso_week }}</p>
         </div>
@@ -28,7 +28,7 @@
             <span>{{ running_entry.description }}</span>
             <time class="tt-running-clock" data-running-clock
                   data-started-at="{{ running_entry.timer_started_at|date:'c' }}"
-                  data-base-seconds="{{ running_entry.duration_seconds }}">0m</time>
+                  data-base-seconds="{{ running_entry.duration_seconds }}">00:00:00</time>
         </div>
         <div class="tt-inline-actions">
             <form method="post" action="{% url 'timetrack:timer_action' running_entry.pk 'pausar' %}">{% csrf_token %}<button class="btn" type="submit">Pausar</button></form>
@@ -104,9 +104,11 @@
                     <td><span class="tt-status tt-status-{{ row.entry.status }}">{% if row.entry.status == 'running' %}Em andamento{% elif row.entry.status == 'paused' %}Pausada{% else %}Concluída{% endif %}</span></td>
                     <td class="tt-number" {% if row.entry.status == 'running' %}data-live-entry data-started-at="{{ row.entry.timer_started_at|date:'c' }}" data-base-seconds="{{ row.entry.duration_seconds }}" data-rendered-seconds="{{ row.duration_seconds }}"{% endif %}>{{ row.duration_label }}</td>
                     <td class="tt-row-actions">
+                        <div class="tt-session-icon-actions">
                         <button class="tt-icon-action" type="button" data-modal-url="{% url 'timetrack:session_modal_detail' row.entry.pk %}" data-modal-title="Sessão {{ row.entry.occurred_on|date:'d/m' }}" title="Ver sessão" aria-label="Ver sessão"><i class="fa-solid fa-file-lines action-icon" aria-hidden="true"></i></button>
                         <button class="tt-icon-action" type="button" data-session-modal-url="{% url 'timetrack:session_edit_modal' row.entry.pk %}" data-session-modal-title="Editar sessão" title="Editar sessão" aria-label="Editar sessão"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
                         <button class="tt-icon-action" type="button" data-session-modal-url="{% url 'timetrack:session_duplicate' row.entry.pk %}" data-session-modal-title="Duplicar sessão" title="Duplicar sessão" aria-label="Duplicar sessão"><i class="fa-solid fa-copy" aria-hidden="true"></i></button>
+                        </div>
                         {% if row.entry.status == 'paused' %}
                         <form class="tt-inline-form" method="post" action="{% url 'timetrack:timer_action' row.entry.pk 'retomar' %}">{% csrf_token %}<button class="btn" type="submit">Retomar</button></form>
                         <form class="tt-inline-form" method="post" action="{% url 'timetrack:timer_action' row.entry.pk 'finalizar' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Finalizar</button></form>
@@ -158,7 +160,7 @@
 {{ chart_labels|json_script:'label-chart-names' }}
 {{ chart_hours|json_script:'label-chart-hours' }}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
-<script src="{% static 'myprod_timetrack/week.js' %}" defer></script>
-<script src="{% static 'myprod_timetrack/action-modal.js' %}?v=20261205-tree-picker-4" defer></script>
+<script src="{% static 'myprod_timetrack/week.js' %}?v=20261208-clock-hhmmss" defer></script>
+<script src="{% static 'myprod_timetrack/action-modal.js' %}?v=20261208-timer-start-2" defer></script>
 <script src="{% static 'myprod_timetrack/session-labels.js' %}?v=20261205-tree-picker-4" defer></script>
 {% endblock %}

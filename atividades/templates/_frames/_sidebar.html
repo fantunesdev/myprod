@@ -15,15 +15,15 @@
                 </li>
                 <!-- FIM EXEMPLO ÍTEM COMUM -->
                 <li>
-                    <a href="{% url 'board_list' %}">
-                        <div><i class="fa-solid fa-table-columns"></i></div>
-                        <div class="toggle"><span>Quadros</span></div>
-                    </a>
-                </li>
-                <li>
                     <a href="{% url 'timetrack:week_current' %}">
                         <div><i class="fa-regular fa-clock"></i></div>
                         <div class="toggle"><span>Tempo</span></div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'board_list' %}">
+                        <div><i class="fa-solid fa-table-columns"></i></div>
+                        <div class="toggle"><span>Quadros</span></div>
                     </a>
                 </li>
                 {% comment %} <li>

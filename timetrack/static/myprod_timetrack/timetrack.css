@@ -79,6 +79,13 @@
 .tt-inline-form { display: inline; }
 .tt-inline-actions { justify-content: flex-start; flex-wrap: wrap; }
 .tt-row-actions { white-space: nowrap; }
+.tt-session-table { table-layout: fixed; }
+.tt-session-table th:nth-child(1), .tt-session-table td:nth-child(1) { width: 68px; max-width: 68px; }
+.tt-session-table th:nth-child(4), .tt-session-table td:nth-child(4) { width: 116px; max-width: 116px; }
+.tt-session-table th:nth-child(5), .tt-session-table td:nth-child(5) { width: 86px; max-width: 86px; }
+.tt-session-table th:nth-child(6), .tt-session-table td:nth-child(6) { width: 120px; max-width: 120px; }
+.tt-session-table td.tt-row-actions { white-space: normal; }
+.tt-session-icon-actions { display: flex; flex-wrap: nowrap; }
 .tt-page .tt-icon-action { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; color: #ccc; background: transparent; border: 0; border-radius: 4px; font-size: 15px; cursor: pointer; }
 .tt-page .tt-icon-action:hover { color: #fff; background: #5e0000; }
 .tt-running { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-color: #5e0000; background: #211313; }

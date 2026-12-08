@@ -55,6 +55,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const minutes = Math.floor((whole % 3600) / 60);
         return hours ? `${hours}h ${String(minutes).padStart(2, '0')}m` : `${minutes}m`;
     };
+    const formatClock = seconds => {
+        const whole = Math.max(0, Math.floor(seconds));
+        const hours = Math.floor(whole / 3600);
+        const minutes = Math.floor((whole % 3600) / 60);
+        const remainingSeconds = whole % 60;
+        return [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, '0')).join(':');
+    };
 
     const runningRows = Array.from(document.querySelectorAll('[data-live-entry]'));
     const runningClocks = Array.from(document.querySelectorAll('[data-running-clock]'));
@@ -77,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentSeconds = baseSeconds + elapsed;
         const delta = currentSeconds - renderedSeconds;
         runningRows.forEach(node => { node.textContent = formatDuration(currentSeconds); });
-        runningClocks.forEach(node => { node.textContent = formatDuration(currentSeconds); });
+        runningClocks.forEach(node => { node.textContent = formatClock(currentSeconds); });
         if (sessionIsInSelectedWeek && totalNode) {
             totalNode.textContent = formatDuration(initialTotal + delta);
             totalNode.dataset.seconds = String(initialTotal + delta);
