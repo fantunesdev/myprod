@@ -15,7 +15,7 @@ function getCsrfToken() {
     return document.querySelector('#timetrack-csrf-form [name="csrfmiddlewaretoken"]')?.value;
 }
 
-export default function TimerPanel({ initialTimer }) {
+export default function TimerPanel({ initialTimer, onTimerUpdated, onStartSession }) {
     const [timer, setTimer] = useState(initialTimer);
     const [elapsedSeconds, setElapsedSeconds] = useState(initialTimer?.durationSeconds ?? 0);
     const [pendingAction, setPendingAction] = useState(null);
@@ -36,10 +36,6 @@ export default function TimerPanel({ initialTimer }) {
         const intervalId = window.setInterval(updateElapsedTime, 1000);
         return () => window.clearInterval(intervalId);
     }, [timer]);
-
-    const openSessionModal = () => {
-        document.querySelector('.tt-add-session')?.click();
-    };
 
     const changeTimerState = async action => {
         if (!timer || pendingAction) return;
@@ -62,6 +58,7 @@ export default function TimerPanel({ initialTimer }) {
             }
 
             window.dispatchEvent(new CustomEvent('timetrack:timer-updated', { detail: result }));
+            onTimerUpdated?.(result);
             if (result.status === 'completed') {
                 setTimer(null);
             } else {
@@ -84,7 +81,7 @@ export default function TimerPanel({ initialTimer }) {
         return (
             <section className="tt-running tt-running-empty">
                 <div><strong>Nenhum cronômetro em andamento</strong></div>
-                <button className="btn btn-primary" type="button" onClick={openSessionModal}>
+                <button className="btn btn-primary" type="button" onClick={onStartSession}>
                     Iniciar cronômetro
                 </button>
             </section>

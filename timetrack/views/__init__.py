@@ -1,13 +1,13 @@
-from .records import RecordModalCreateView, RecordView
-from .sessions import SessionDeleteModalView, SessionDuplicateView, SessionEditModalView, SessionModalDetailView, SessionQuickCreateView, TimeEntryView
+from .records import RecordModalCreateView, RecordModalDeleteView, RecordModalDetailView, RecordModalEditView, RecordView
+from .sessions import SessionDeleteModalView, SessionDuplicateView, SessionEditModalView, SessionModalDetailView, SessionQuickCreateView
 from .labels import QuickLabelCreateView, LabelView
 from .timer import TimerActionView
 from .weekly import WeeklyOverviewView
-from .classification import ConceptView, LabelTreeView, TreeRelationDeleteView
+from .classification import ConceptView, LabelTreeView
 
 __all__ = [
-    'QuickLabelCreateView', 'RecordModalCreateView', 'RecordView', 'SessionDeleteModalView', 'SessionDuplicateView', 'SessionEditModalView', 'SessionModalDetailView',
+    'QuickLabelCreateView', 'RecordModalCreateView', 'RecordModalDeleteView', 'RecordModalDetailView', 'RecordModalEditView', 'RecordView', 'SessionDeleteModalView', 'SessionDuplicateView', 'SessionEditModalView', 'SessionModalDetailView',
     'SessionQuickCreateView', 'LabelView',
-    'TimeEntryView', 'TimerActionView', 'WeeklyOverviewView',
-    'ConceptView', 'LabelTreeView', 'TreeRelationDeleteView',
+    'TimerActionView', 'WeeklyOverviewView',
+    'ConceptView', 'LabelTreeView',
 ]

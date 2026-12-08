@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -73,6 +73,76 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
                     'finish': reverse('timetrack:timer_action', args=[running_entry.pk, 'finalizar']),
                 },
             }
+        grouping_parameter = 'conceitos' if grouping == 'concepts' else 'etiquetas'
+        previous_url = reverse('timetrack:week', args=[previous_week.isocalendar().year, previous_week.isocalendar().week])
+        next_url = reverse('timetrack:week', args=[next_week.isocalendar().year, next_week.isocalendar().week])
+        grouping_query = f'?agrupar={grouping_parameter}'
+        page_data = {
+            'week': {
+                'start': week_start.isoformat(),
+                'end': (week_end - timedelta(days=1)).isoformat(),
+                'year': year,
+                'number': week,
+                'previousUrl': f'{previous_url}{grouping_query}',
+                'currentUrl': f"{reverse('timetrack:week_current')}{grouping_query}",
+                'selfUrl': f"{reverse('timetrack:week', args=[year, week])}{grouping_query}",
+                'nextUrl': f'{next_url}{grouping_query}',
+            },
+            'grouping': grouping,
+            'timer': timer_data,
+            'totalSeconds': total_seconds,
+            'totalLabel': format_duration(total_seconds),
+            'sessionCount': len(rows),
+            'selectedTotals': [
+                {'id': item.pk, 'name': item.name, 'seconds': seconds, 'durationLabel': format_duration(seconds)}
+                for item, seconds in selected_items
+            ],
+            'entries': [
+                {
+                    'id': row['entry'].pk,
+                    'occurredOn': row['entry'].occurred_on.isoformat(),
+                    'description': row['entry'].description,
+                    'notes': row['entry'].notes,
+                    'status': row['entry'].status,
+                    'durationSeconds': row['duration_seconds'],
+                    'durationLabel': row['duration_label'],
+                    'labels': [{'id': label.pk, 'name': label.name} for label in row['effective_labels']],
+                    'concepts': [{'id': concept.pk, 'name': concept.name} for concept in row['effective_concepts']],
+                    'urls': {
+                        'detail': reverse('timetrack:session_modal_detail', args=[row['entry'].pk]),
+                        'edit': reverse('timetrack:session_edit_modal', args=[row['entry'].pk]),
+                        'duplicate': reverse('timetrack:session_duplicate', args=[row['entry'].pk]),
+                        'resume': reverse('timetrack:timer_action', args=[row['entry'].pk, 'retomar']),
+                        'finish': reverse('timetrack:timer_action', args=[row['entry'].pk, 'finalizar']),
+                    },
+                }
+                for row in rows
+            ],
+            'records': [
+                {
+                    'id': record.pk,
+                    'occurredOn': record.occurred_on.isoformat(),
+                    'content': record.content,
+                    'urls': {
+                        'detail': reverse('timetrack:record_modal_detail', args=[record.pk]),
+                        'edit': reverse('timetrack:record_modal_edit', args=[record.pk]),
+                    },
+                }
+                for record in records
+            ],
+            'messages': [{'text': str(message), 'tags': str(message.tags)} for message in request._messages]
+            if hasattr(request, '_messages') else [],
+            'urls': {
+                'concepts': reverse('timetrack:concept_list'),
+                'trees': reverse('timetrack:tree_list'),
+                'labels': reverse('timetrack:label_list'),
+                'quickSession': reverse('timetrack:session_quick_create'),
+                'newRecord': reverse('timetrack:record_modal_create'),
+                'classificationApi': reverse('timetrack:classification_api'),
+            },
+        }
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse(page_data)
         return render(request, 'timetrack/week/overview.html', {
             'entries': rows, 'week_start': week_start, 'week_end': week_end - timedelta(days=1),
             'records': records,
@@ -103,4 +173,5 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
             'timer_data': timer_data,
             'vite_dev_server': settings.VITE_DEV_SERVER,
             'vite_dev_server_url': settings.VITE_DEV_SERVER_URL,
+            'page_data': page_data,
         })

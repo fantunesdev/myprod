@@ -1,12 +1,15 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import Http404, JsonResponse
+from django.http import JsonResponse
+from django.conf import settings
 from django.views import View
+from django.urls import reverse
 
 from timetrack.forms import LabelForm
 from common.models import Label
 from timetrack.services import LabelService
 
 from .base import TimeTrackModelFormView
+from .classification import classification_page
 
 
 class QuickLabelCreateView(LoginRequiredMixin, View):
@@ -21,22 +24,18 @@ class QuickLabelCreateView(LoginRequiredMixin, View):
 
 
 class LabelView(TimeTrackModelFormView):
-    form_uses_user = True
     model = Label
     service = LabelService
-    form_class = LabelForm
-    success_url = 'timetrack:label_list'
-    template_names = {
-        'list': 'timetrack/labels/list.html', 'create': 'timetrack/labels/form.html',
-        'update': 'timetrack/labels/form.html', 'delete': 'timetrack/labels/confirm_delete.html',
-    }
-    page_titles = {'create': 'Nova etiqueta', 'update': 'Editar etiqueta'}
-    form_cancel_urls = {'create': 'timetrack:label_list', 'update': 'timetrack:label_list'}
-    form_submit_labels = {'create': 'Salvar etiqueta', 'update': 'Salvar etiqueta'}
-    object_context_name = 'label'
+    template_names = {'list': 'timetrack/labels/list.html'}
 
-    def get_object(self, request, url_kwargs):
-        label = super().get_object(request, url_kwargs)
-        if self.action in {'update', 'delete'} and label.owner_id != request.user.pk:
-            raise Http404
-        return label
+    def render_action(self, request, action, context):
+        if action == 'list':
+            context['page_data'] = classification_page(request, 'labels')
+            context['page_data'].update(
+                apiUrl=reverse('timetrack:classification_api'),
+                backUrl=reverse('timetrack:week_current'),
+                weekUrl=reverse('timetrack:week_current'),
+                openInModal=True,
+            )
+        context.update(vite_dev_server=settings.VITE_DEV_SERVER, vite_dev_server_url=settings.VITE_DEV_SERVER_URL)
+        return super().render_action(request, action, context)

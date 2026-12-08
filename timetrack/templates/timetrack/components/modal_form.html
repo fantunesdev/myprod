@@ -12,7 +12,7 @@
             <div class="tt-form-actions">
                 <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
                 {% if enable_timer_start %}<button class="btn" type="submit" name="action" value="start_timer">Iniciar cronômetro</button>{% endif %}
-                {% if delete_url %}<button class="btn btn-danger" type="button" data-session-delete-url="{{ delete_url }}">Excluir sessão</button>{% endif %}
+                {% if delete_url %}<button class="tt-icon-action tt-danger-link" type="button" data-session-delete-url="{{ delete_url }}" title="Excluir sessão" aria-label="Excluir sessão"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{% endif %}
             </div>
         </form>
     </div>

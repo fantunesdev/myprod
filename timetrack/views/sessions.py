@@ -12,7 +12,75 @@ from timetrack.models import ConceptLabel, LabelTreeRelation, TimeEntry
 from timetrack.services import TimeEntryService
 from timetrack.services import ClassificationService
 
-from .base import TimeTrackModelFormView
+
+
+def is_spa_request(request):
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+
+def form_errors(form):
+    return {
+        field: [error['message'] for error in errors]
+        for field, errors in form.errors.get_json_data().items()
+    }
+
+
+def form_value(form, name):
+    if name not in form.fields:
+        return None
+    value = form[name].value()
+    if value is None:
+        return None
+    if hasattr(value, 'isoformat'):
+        return value.isoformat()
+    if name in {'labels', 'concepts'}:
+        if hasattr(value, 'values_list'):
+            value = value.values_list('pk', flat=True)
+        return [item.pk if hasattr(item, 'pk') else str(item) for item in value]
+    return str(value)
+
+
+def session_form_payload(form, form_action, *, title, submit_label, can_start_timer=False, delete_url=None, source=None):
+    return {
+        'kind': 'session-form',
+        'title': title,
+        'submitLabel': submit_label,
+        'formAction': form_action,
+        'quickLabelUrl': reverse('timetrack:label_quick_create'),
+        'canStartTimer': can_start_timer,
+        'deleteUrl': delete_url,
+        'sourceDescription': source.description if source else None,
+        'includeDuration': 'duration_minutes' in form.fields,
+        'values': {
+            'description': form_value(form, 'description') or '',
+            'notes': form_value(form, 'notes') or '',
+            'occurred_on': form_value(form, 'occurred_on') or '',
+            'duration_minutes': form_value(form, 'duration_minutes') or '',
+            'labels': form_value(form, 'labels') or [],
+            'concepts': form_value(form, 'concepts') or [],
+        },
+        'labels': [{'id': label.pk, 'name': label.name} for label in form.fields['labels'].queryset],
+        'concepts': [{'id': concept.pk, 'name': concept.name} for concept in form.fields['concepts'].queryset],
+        **classification_context(form.user),
+    }
+
+
+def session_detail_payload(entry):
+    status_labels = {
+        TimeEntry.Status.RUNNING: 'Em andamento',
+        TimeEntry.Status.PAUSED: 'Pausada',
+        TimeEntry.Status.COMPLETED: 'Concluída',
+    }
+    return {
+        'kind': 'session-detail',
+        'description': entry.description,
+        'notes': entry.notes,
+        'occurredOn': entry.occurred_on.isoformat(),
+        'duration': format_duration(entry.current_duration_seconds()),
+        'status': status_labels[entry.status],
+        'labels': [{'id': label.pk, 'name': label.name} for label in ClassificationService.effective_labels(entry)],
+        'concepts': [{'id': concept.pk, 'name': concept.name} for concept in ClassificationService.effective_concepts(entry)],
+    }
 
 
 def classification_context(user):
@@ -36,6 +104,8 @@ class SessionModalDetailView(LoginRequiredMixin, View):
         entry = get_object_or_404(
             TimeEntryService.get_queryset(request.user).prefetch_related('labels'), pk=pk,
         )
+        if is_spa_request(request):
+            return JsonResponse(session_detail_payload(entry))
         return render(request, 'timetrack/sessions/modal_detail.html', {
             'entry': entry,
             'duration_label': format_duration(entry.current_duration_seconds()),
@@ -63,6 +133,11 @@ class SessionDuplicateView(LoginRequiredMixin, View):
     def get(self, request, pk):
         source = self.get_source(request, pk)
         form = TimeEntryForm(user=request.user, initial=self.get_initial(source))
+        form_action = reverse('timetrack:session_duplicate', args=[source.pk])
+        if is_spa_request(request):
+            return JsonResponse(session_form_payload(
+                form, form_action, title='Duplicar sessão', submit_label='Criar sessão', source=source,
+            ))
         return render(request, self.template_name, {
             'form': form,
             'source': source,
@@ -79,6 +154,8 @@ class SessionDuplicateView(LoginRequiredMixin, View):
         if form.is_valid():
             entry = TimeEntryService.create(form, user=request.user)
             return JsonResponse({'saved': True, 'id': entry.pk}, status=201)
+        if is_spa_request(request):
+            return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
         return render(request, self.template_name, {
             'form': form,
             'source': source,
@@ -100,6 +177,11 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
             initial={'occurred_on': timezone.localdate()},
             timer_mode=True,
         )
+        form_action = reverse('timetrack:session_quick_create')
+        if is_spa_request(request):
+            return JsonResponse(session_form_payload(
+                form, form_action, title='Nova sessão', submit_label='Criar sessão', can_start_timer=True,
+            ))
         return render(request, self.template_name, {
             'form': form,
             'form_action': reverse('timetrack:session_quick_create'),
@@ -129,11 +211,7 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
                     'duration_seconds': entry.duration_seconds,
                 }, status=201)
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            errors = {
-                field: [error['message'] for error in field_errors]
-                for field, field_errors in form.errors.get_json_data().items()
-            }
-            return JsonResponse({'saved': False, 'errors': errors}, status=400)
+            return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
         return render(request, self.template_name, {
             'form': form,
             'form_action': reverse('timetrack:session_quick_create'),
@@ -173,7 +251,16 @@ class SessionEditModalView(LoginRequiredMixin, View):
 
     def get(self, request, pk):
         entry = self.get_entry(request, pk)
-        return render(request, self.template_name, self.get_context(self.get_form(request, entry), entry))
+        form = self.get_form(request, entry)
+        if is_spa_request(request):
+            return JsonResponse(session_form_payload(
+                form,
+                reverse('timetrack:session_edit_modal', args=[entry.pk]),
+                title='Editar sessão',
+                submit_label='Salvar alterações',
+                delete_url=reverse('timetrack:session_delete_modal', args=[entry.pk]),
+            ))
+        return render(request, self.template_name, self.get_context(form, entry))
 
     def post(self, request, pk):
         entry = self.get_entry(request, pk)
@@ -181,6 +268,8 @@ class SessionEditModalView(LoginRequiredMixin, View):
         if form.is_valid():
             TimeEntryService.update(form, entry, user=request.user)
             return JsonResponse({'saved': True, 'id': entry.pk})
+        if is_spa_request(request):
+            return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
         return render(request, self.template_name, self.get_context(form, entry))
 
 
@@ -191,33 +280,3 @@ class SessionDeleteModalView(LoginRequiredMixin, View):
         entry = get_object_or_404(TimeEntryService.get_queryset(request.user), pk=pk)
         TimeEntryService.delete(entry)
         return JsonResponse({'deleted': True, 'id': pk})
-
-
-class TimeEntryView(TimeTrackModelFormView):
-    form_uses_user = True
-    model = TimeEntry
-    service = TimeEntryService
-    form_class = TimeEntryForm
-    success_url = 'timetrack:week_current'
-    template_names = {'create': 'timetrack/sessions/form.html', 'update': 'timetrack/sessions/form.html'}
-    page_titles = {'create': 'Nova sessão', 'update': 'Editar sessão'}
-    object_context_name = 'entry'
-    form_descriptions = {'create': 'O tempo investido é separado do intervalo entre abrir e salvar este formulário.'}
-    form_cancel_urls = {'create': 'timetrack:week_current', 'update': 'timetrack:week_current'}
-    form_submit_labels = {'create': 'Salvar sessão manual', 'update': 'Salvar alterações'}
-
-    def get_form_kwargs(self, data=None, files=None, instance=None):
-        kwargs = super().get_form_kwargs(data=data, files=files, instance=instance)
-        kwargs['timer_mode'] = self.action == 'create' and data is not None and data.get('action') == 'start_timer'
-        kwargs['include_duration'] = instance is None or instance.status != TimeEntry.Status.RUNNING
-        return kwargs
-
-    def get_object(self, request, url_kwargs):
-        self.object = super().get_object(request, url_kwargs)
-        return self.object
-
-    def get_success_url(self):
-        if self.action == 'update' and hasattr(self, 'object'):
-            iso = self.object.occurred_on.isocalendar()
-            return reverse('timetrack:week', kwargs={'year': iso.year, 'week': iso.week})
-        return super().get_success_url()

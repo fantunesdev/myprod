@@ -42,26 +42,29 @@ class AccessAndTagTests(TimeTrackTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'Private session')
         self.assertNotContains(response, 'Private')
-        self.assertEqual(self.client.get(reverse('timetrack:session_update', args=[entry.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('timetrack:session_duplicate', args=[entry.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('timetrack:session_edit_modal', args=[entry.pk])).status_code, 404)
-        self.assertEqual(self.client.get(reverse('timetrack:label_update', args=[label.pk])).status_code, 404)
+        denied_delete = self.client.post(reverse('timetrack:classification_api'), {
+            'section': 'labels', 'action': 'delete', 'id': label.pk,
+        })
+        self.assertEqual(denied_delete.status_code, 404)
         self.assertEqual(self.client.get(reverse('timetrack:record_update', args=[record.pk])).status_code, 404)
 
     def test_label_crud_and_duplicates_are_scoped_to_user(self):
-        response = self.client.post(reverse('timetrack:label_create'), {'name': 'Health'})
-        self.assertRedirects(response, reverse('timetrack:label_list'))
+        endpoint = reverse('timetrack:classification_api')
+        response = self.client.post(endpoint, {'section': 'labels', 'action': 'create', 'name': 'Health'})
+        self.assertEqual(response.status_code, 201)
         label = Label.objects.get(owner=self.user, name='Health')
-        self.assertEqual(self.client.post(reverse('timetrack:label_create'), {'name': 'health'}).status_code, 200)
+        self.assertEqual(self.client.post(endpoint, {'section': 'labels', 'action': 'create', 'name': 'health'}).status_code, 400)
         self.assertEqual(Label.objects.filter(owner=self.user).count(), 1)
 
-        response = self.client.post(reverse('timetrack:label_update', args=[label.pk]), {'name': 'Wellbeing'})
-        self.assertRedirects(response, reverse('timetrack:label_list'))
+        response = self.client.post(endpoint, {'section': 'labels', 'action': 'update', 'id': label.pk, 'name': 'Wellbeing'})
+        self.assertEqual(response.status_code, 200)
         label.refresh_from_db()
         self.assertEqual(label.name, 'Wellbeing')
 
-        response = self.client.post(reverse('timetrack:label_delete', args=[label.pk]))
-        self.assertRedirects(response, reverse('timetrack:label_list'))
+        response = self.client.post(endpoint, {'section': 'labels', 'action': 'delete', 'id': label.pk})
+        self.assertEqual(response.status_code, 200)
         self.assertFalse(Label.objects.filter(pk=label.pk).exists())
 
     def test_quick_label_creation_returns_json_for_session_modal(self):
@@ -79,7 +82,7 @@ class AccessAndTagTests(TimeTrackTestCase):
 
     def test_label_cannot_be_assigned_to_another_users_session(self):
         other_label = Label.objects.create(owner=self.other_user, name='Other')
-        response = self.client.post(reverse('timetrack:session_create'), {
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
             'description': 'A session', 'occurred_on': timezone.localdate().isoformat(),
             'duration_minutes': '30', 'labels': [str(other_label.pk)], 'action': 'save_manual',
         })
@@ -98,41 +101,40 @@ class SessionTests(TimeTrackTestCase):
         card = Card.objects.create(board_list=board_list, title='Learning to Live')
         card.labels.add(label)
 
-        response = self.client.get(reverse('timetrack:session_create'))
+        response = self.client.get(reverse('timetrack:session_quick_create'))
         self.assertContains(response, 'Guitarra')
-        response = self.client.post(reverse('timetrack:session_create'), {
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
             'description': 'Prática de guitarra', 'notes': '',
             'occurred_on': timezone.localdate().isoformat(), 'duration_minutes': '45',
             'labels': [str(label.pk)], 'action': 'save_manual',
         })
 
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 201)
         entry = TimeEntry.objects.get(user=self.user)
         self.assertIn(label, card.labels.all())
         self.assertIn(label, entry.labels.all())
 
     def test_date_inputs_render_html_date_format(self):
         expected_date = timezone.localdate().isoformat()
-        session_response = self.client.get(reverse('timetrack:session_create'))
+        session_response = self.client.get(reverse('timetrack:session_quick_create'))
         record_response = self.client.get(reverse('timetrack:record_create'))
         self.assertContains(session_response, f'value="{expected_date}"')
         self.assertContains(record_response, f'value="{expected_date}"')
 
-    def test_new_session_renders_quick_label_modal_and_script(self):
-        response = self.client.get(reverse('timetrack:session_create'))
+    def test_session_quick_create_contains_quick_label_control(self):
+        response = self.client.get(reverse('timetrack:session_quick_create'))
         self.assertContains(response, 'data-open-label-dialog')
         self.assertContains(response, 'id="id_labels"')
-        self.assertContains(response, 'myprod_timetrack/session-labels.js')
 
     def test_manual_session_saves_duration_and_reusable_labels(self):
         first_label = Label.objects.create(owner=self.user, name='Health')
         second_label = Label.objects.create(owner=self.user, name='Walking')
         occurred_on = timezone.localdate() - timedelta(days=2)
-        response = self.client.post(reverse('timetrack:session_create'), {
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
             'description': 'Morning walk', 'notes': 'A short route', 'occurred_on': occurred_on.isoformat(),
             'duration_minutes': '45.500', 'labels': [str(first_label.pk), str(second_label.pk)], 'action': 'save_manual',
         })
-        self.assertRedirects(response, reverse('timetrack:week_current'))
+        self.assertEqual(response.status_code, 201)
         entry = TimeEntry.objects.get(user=self.user)
         self.assertEqual(entry.duration_seconds, 2730)
         self.assertEqual(entry.status, TimeEntry.Status.COMPLETED)
@@ -140,7 +142,7 @@ class SessionTests(TimeTrackTestCase):
         self.assertEqual(set(entry.labels.all()), {first_label, second_label})
 
     def test_manual_duration_is_required_and_positive(self):
-        response = self.client.post(reverse('timetrack:session_create'), {
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
             'description': 'No time', 'occurred_on': timezone.localdate().isoformat(), 'action': 'save_manual',
         })
         self.assertEqual(response.status_code, 200)
@@ -155,11 +157,12 @@ class SessionTests(TimeTrackTestCase):
         )
         entry.labels.add(old_label)
         new_date = timezone.localdate() - timedelta(days=1)
-        response = self.client.post(reverse('timetrack:session_update', args=[entry.pk]), {
+        response = self.client.post(reverse('timetrack:session_edit_modal', args=[entry.pk]), {
             'description': 'After', 'notes': 'Updated notes', 'occurred_on': new_date.isoformat(),
             'duration_minutes': '12.250', 'labels': [str(new_label.pk)],
-        })
-        self.assertRedirects(response, reverse('timetrack:week', args=[new_date.isocalendar().year, new_date.isocalendar().week]))
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['saved'])
         entry.refresh_from_db()
         self.assertEqual(entry.description, 'After')
         self.assertEqual(entry.notes, 'Updated notes')
@@ -273,14 +276,15 @@ class SessionTests(TimeTrackTestCase):
             user=self.user, description='Running work', occurred_on=timezone.localdate(),
             duration_seconds=45, status=TimeEntry.Status.RUNNING, timer_started_at=timezone.now(),
         )
-        response = self.client.get(reverse('timetrack:session_update', args=[entry.pk]))
+        response = self.client.get(reverse('timetrack:session_edit_modal', args=[entry.pk]), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'duration_minutes')
+        self.assertNotIn('duration_minutes', response.json()['values'])
 
-        response = self.client.post(reverse('timetrack:session_update', args=[entry.pk]), {
+        response = self.client.post(reverse('timetrack:session_edit_modal', args=[entry.pk]), {
             'description': 'Renamed work', 'notes': 'Still counting', 'occurred_on': timezone.localdate().isoformat(),
-        })
-        self.assertRedirects(response, reverse('timetrack:week', args=[entry.occurred_on.isocalendar().year, entry.occurred_on.isocalendar().week]))
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['saved'])
         entry.refresh_from_db()
         self.assertEqual(entry.description, 'Renamed work')
         self.assertEqual(entry.duration_seconds, 45)
@@ -417,11 +421,11 @@ class SessionTests(TimeTrackTestCase):
         self.assertEqual(TimeEntry.objects.filter(user=self.user, status=TimeEntry.Status.RUNNING).count(), 1)
 
     def test_timer_form_starts_and_timer_endpoints_pause_resume_and_finish(self):
-        response = self.client.post(reverse('timetrack:session_create'), {
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
             'description': 'HTTP timer', 'notes': '', 'occurred_on': timezone.localdate().isoformat(),
             'action': 'start_timer',
         })
-        self.assertRedirects(response, reverse('timetrack:week_current'))
+        self.assertEqual(response.status_code, 201)
         entry = TimeEntry.objects.get(user=self.user)
         self.assertEqual(entry.status, TimeEntry.Status.RUNNING)
 
@@ -530,14 +534,19 @@ class ConceptAndTreeTests(TimeTrackTestCase):
     def test_concepts_are_user_scoped_and_crud_links_broad_labels(self):
         broad = Label.objects.create(owner=self.user, name='Música')
         other_concept = Concept.objects.create(owner=self.other_user, name='Private')
-        response = self.client.post(reverse('timetrack:concept_create'), {
-            'name': 'Music', 'description': 'Área de estudo', 'labels': [str(broad.pk)],
+        endpoint = reverse('timetrack:classification_api')
+        response = self.client.post(endpoint, {
+            'section': 'concepts', 'action': 'create', 'name': 'Music',
+            'description': 'Área de estudo', 'labels': [str(broad.pk)],
         })
-        self.assertRedirects(response, reverse('timetrack:concept_list'))
+        self.assertEqual(response.status_code, 201)
         concept = Concept.objects.get(owner=self.user, name='Music')
         self.assertEqual(list(concept.labels.all()), [broad])
         self.assertNotContains(self.client.get(reverse('timetrack:concept_list')), other_concept.name)
-        self.assertEqual(self.client.get(reverse('timetrack:concept_update', args=[other_concept.pk])).status_code, 404)
+        denied_update = self.client.post(endpoint, {
+            'section': 'concepts', 'action': 'update', 'id': other_concept.pk, 'name': 'Taken over',
+        })
+        self.assertEqual(denied_update.status_code, 404)
 
     def test_tree_expands_specific_labels_to_broad_labels_and_concepts_dynamically(self):
         music = Label.objects.create(owner=self.user, name='Música')

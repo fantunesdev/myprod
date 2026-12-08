@@ -1,0 +1,3 @@
+{{ page_data|json_script:'timetrack-page-data' }}
+<form id="timetrack-csrf-form" hidden>{% csrf_token %}</form>
+<div id="timetrack-app-root"></div>

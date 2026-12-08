@@ -78,7 +78,7 @@ class LabelTreeRelationForm(BaseForm):
             if self.tree.relations.filter(
                 source_label=data['source_label'], related_label=data['related_label'],
             ).exists():
-                self.add_error(None, 'Esta associação já existe nesta Tree.')
+                self.add_error(None, 'Esta associação já existe nesta árvore.')
             relation = LabelTreeRelation(
                 tree=self.tree, source_label=data['source_label'], related_label=data['related_label'],
             )

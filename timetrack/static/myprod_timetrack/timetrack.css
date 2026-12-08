@@ -49,6 +49,7 @@
 .tt-summary-grid .tt-panel { margin-bottom: 18px; }
 .tt-page .tt-summary-card { min-width: 0; margin: 0 0 18px; }
 .tt-page .tt-data-card { margin: 0 0 18px; }
+.tt-page .box-body[hidden] { display: none; }
 .tt-page .tt-card-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .tt-page .summary-box-toggle { width: 32px; height: 32px; margin: 0; padding: 0; color: #ccc; background: transparent; border: 0; border-radius: 4px; box-shadow: none; }
 .tt-page .summary-box-toggle:hover, .tt-page .summary-box-toggle:focus-visible { color: #fff; background: #262626; border: 0; outline: none; }
@@ -88,6 +89,7 @@
 .tt-session-icon-actions { display: flex; flex-wrap: nowrap; }
 .tt-page .tt-icon-action { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; color: #ccc; background: transparent; border: 0; border-radius: 4px; font-size: 15px; cursor: pointer; }
 .tt-page .tt-icon-action:hover { color: #fff; background: #5e0000; }
+.tt-page .tt-icon-action.tt-danger-link { color: #ccc !important; }
 .tt-running { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-color: #5e0000; background: #211313; }
 .tt-running > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .tt-running-clock { color: #e08a82; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -147,6 +149,8 @@
 .tt-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tt-dialog-heading h2 { margin: 0; color: #f2f2f2; }
 .tt-action-dialog { width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 16px; background: #191919; }
+.tt-classification-dialog { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 16px; background: #191919; }
+.tt-classification-dialog > .tt-page { margin-top: 0; }
 .tt-dialog-status { min-height: 1.25em; margin: 10px 0; color: var(--tt-muted); }
 .tt-action-content { padding: 8px; }
 .tt-action-content .tt-modal-card { margin: 0; }
@@ -156,6 +160,9 @@
 .tt-action-content .tt-field-notes textarea.form-control { min-height: 78px; }
 .tt-dialog-close { padding: 0 4px; color: #aaa; background: transparent; border: 0; font-size: 25px; cursor: pointer; }
 .tt-dialog-form > label { font-weight: 700; }
+.tt-confirm-delete-dialog { width: min(460px, calc(100vw - 28px)); }
+.tt-confirm-delete-dialog .tt-dialog-form { gap: 10px; padding: 15px; }
+.tt-delete-confirm-choice { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 .tt-dialog-form .form-control { width: 100%; min-height: 40px; padding: 9px 11px; color: #ddd; background: #191919; border: 1px solid #454545; border-radius: 4px; font: inherit; }
 .tt-dialog-form .tt-form-actions { margin-top: 4px; }
 .tt-form-actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 4px; }
@@ -163,7 +170,15 @@
 .tt-errors ul { margin: 4px 0; padding-left: 20px; }
 .tt-label-list { display: grid; }
 .tt-label-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #303030; }
+.tt-label-row { padding-top: 7px; padding-bottom: 7px; }
+.tt-classification-list-panel { padding: 10px 14px; }
 .tt-label-row:last-child { border-bottom: 0; }
+.tt-text-link { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+.tt-text-link:hover { color: #e08a82; }
+.tt-classification-tabs { display: flex; gap: 6px; margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid #303030; }
+.tt-classification-tabs button { padding: 7px 11px; color: #aaa; background: transparent; border: 0; border-radius: 4px; font: inherit; cursor: pointer; }
+.tt-classification-tabs button:hover { color: #eee; background: #242424; }
+.tt-classification-tabs button.is-active { color: #f0dada; background: #3b1616; }
 .tt-record-list { display: grid; gap: 14px; }
 .tt-record { margin: 0; }
 .tt-record-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--tt-muted); font-size: .83rem; }

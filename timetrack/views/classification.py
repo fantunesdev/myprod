@@ -1,13 +1,21 @@
 from collections import defaultdict
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
 from django.views import View
 
 from timetrack.forms import ConceptForm, LabelTreeForm, LabelTreeRelationForm
+from timetrack.forms import LabelForm
+from common.models import Label
 from timetrack.models import Concept, LabelTree, LabelTreeRelation
-from timetrack.services import ConceptService, LabelTreeService
+from timetrack.services import ConceptService, LabelService, LabelTreeService
 from timetrack.views.base import TimeTrackModelFormView
+from django.urls import reverse
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.db.models.deletion import ProtectedError
 
 
 def build_tree_branches(relations):
@@ -35,81 +43,120 @@ def build_tree_branches(relations):
     return [build_node(root_id, {root_id}) for root_id in roots]
 
 
-class ConceptView(TimeTrackModelFormView):
-    form_uses_user = True
-    model, service, form_class = Concept, ConceptService, ConceptForm
-    success_url = 'timetrack:concept_list'
-    template_names = {
-        'list': 'timetrack/concepts/list.html', 'create': 'timetrack/base/form.html',
-        'update': 'timetrack/base/form.html', 'delete': 'timetrack/concepts/confirm_delete.html',
+def classification_page(request, section, tree_id=None):
+    labels = list(LabelService.get_queryset(request.user))
+    navigation_urls = {
+        'labels': reverse('timetrack:label_list'),
+        'concepts': reverse('timetrack:concept_list'),
+        'trees': reverse('timetrack:tree_list'),
     }
-    page_titles = {'create': 'Novo conceito', 'update': 'Editar conceito'}
-    form_cancel_urls = {'create': 'timetrack:concept_list', 'update': 'timetrack:concept_list'}
-    form_submit_labels = {'create': 'Salvar conceito', 'update': 'Salvar alterações'}
-    object_context_name = 'concept'
-
-    def get_form_kwargs(self, data=None, files=None, instance=None):
-        kwargs = super().get_form_kwargs(data, files, instance)
-        kwargs['user'] = self.request.user
-        return kwargs
-
-
-class LabelTreeView(TimeTrackModelFormView):
-    form_uses_user = True
-    model, service, form_class = LabelTree, LabelTreeService, LabelTreeForm
-    success_url = 'timetrack:tree_list'
-    template_names = {
-        'list': 'timetrack/trees/list.html', 'create': 'timetrack/base/form.html',
-        'update': 'timetrack/base/form.html', 'delete': 'timetrack/trees/confirm_delete.html',
-        'detail': 'timetrack/trees/detail.html',
-    }
-    page_titles = {'create': 'Nova árvore de etiquetas', 'update': 'Editar árvore de etiquetas'}
-    form_cancel_urls = {'create': 'timetrack:tree_list', 'update': 'timetrack:tree_list'}
-    form_submit_labels = {'create': 'Salvar árvore', 'update': 'Salvar alterações'}
-    object_context_name = 'tree'
-
-    def get_form_kwargs(self, data=None, files=None, instance=None):
-        kwargs = super().get_form_kwargs(data, files, instance)
-        kwargs['user'] = self.request.user
-        return kwargs
-
-    def render_action(self, request, action, context):
-        if action == 'detail':
-            tree = context['object']
-            relations = tree.relations.select_related('source_label', 'related_label')
-            context.update({
-                'tree': tree,
-                'relations': relations,
-                'tree_branches': build_tree_branches(relations),
-            })
-            context.setdefault('form', LabelTreeRelationForm(user=request.user, tree=tree))
-        return super().render_action(request, action, context)
-
-    def detail(self, request, *args, **kwargs):
-        tree = self.get_object(request, kwargs)
-        if request.method == 'POST':
-            form = LabelTreeRelationForm(request.POST, user=request.user, tree=tree)
-            if form.is_valid():
-                relation = form.save(commit=False)
-                relation.tree = tree
-                relation.save()
-                return redirect('timetrack:tree_detail', pk=tree.pk)
-            return self.render_action(request, 'detail', {
-                'object': tree, 'form': form,
-                'relations': tree.relations.select_related('source_label', 'related_label'),
-            })
-        return super().detail(request, *args, **kwargs)
-
-    def post(self, request, *args, **kwargs):
-        if self.action == 'detail':
-            return self.detail(request, *args, **kwargs)
-        return super().post(request, *args, **kwargs)
+    if section == 'labels':
+        items = [{'id': x.pk, 'name': x.name, 'editable': x.owner_id == request.user.pk} for x in labels]
+        return {'kind': 'classification', 'section': section, 'title': 'Etiquetas', 'items': items,
+                'description': 'Etiquetas reutilizáveis para agrupar sessões.', 'navigationUrls': navigation_urls}
+    if section == 'concepts':
+        items = [{'id': x.pk, 'name': x.name, 'description': x.description,
+                  'labels': [{'id': l.pk, 'name': l.name} for l in x.labels.all()]}
+                 for x in ConceptService.get_queryset(request.user).prefetch_related('labels')]
+        return {'kind': 'classification', 'section': section, 'title': 'Conceitos', 'items': items,
+                'labels': [{'id': l.pk, 'name': l.name} for l in labels],
+                'description': 'Áreas amplas que você acompanha.', 'navigationUrls': navigation_urls}
+    trees = LabelTreeService.get_queryset(request.user).prefetch_related('relations__source_label', 'relations__related_label')
+    if tree_id:
+        tree = get_object_or_404(trees, pk=tree_id)
+        rels = list(tree.relations.select_related('source_label', 'related_label'))
+        return {'kind': 'classification', 'section': 'tree-detail', 'title': tree.name, 'description': tree.description,
+                'tree': {'id': tree.pk, 'name': tree.name, 'description': tree.description},
+                'branches': build_tree_branches(rels),
+                'relations': [{'id': r.pk, 'source': {'id': r.source_label_id, 'name': r.source_label.name}, 'related': {'id': r.related_label_id, 'name': r.related_label.name}} for r in rels],
+                'labels': [{'id': l.pk, 'name': l.name} for l in labels],
+                'backUrl': reverse('timetrack:tree_list'), 'navigationUrls': navigation_urls}
+    items = [{'id': x.pk, 'name': x.name, 'description': x.description, 'relationCount': x.relations.count(),
+              'detailUrl': reverse('timetrack:tree_detail', args=[x.pk])} for x in trees]
+    return {'kind': 'classification', 'section': 'trees', 'title': 'Árvores de etiquetas',
+            'description': 'Relações reutilizáveis entre etiquetas.', 'items': items,
+            'navigationUrls': navigation_urls}
 
 
-class TreeRelationDeleteView(LoginRequiredMixin, View):
+class ClassificationAPIView(LoginRequiredMixin, View):
     login_url = '/login/'
 
-    def post(self, request, pk, relation_id):
-        tree = get_object_or_404(LabelTreeService.get_queryset(request.user), pk=pk)
-        get_object_or_404(LabelTreeRelation, pk=relation_id, tree=tree).delete()
-        return redirect('timetrack:tree_detail', pk=tree.pk)
+    def get(self, request):
+        section = request.GET.get('section', 'labels')
+        tree_id = request.GET.get('tree')
+        data = classification_page(request, section, tree_id)
+        data['backUrl'] = reverse('timetrack:week_current')
+        data['apiUrl'] = reverse('timetrack:classification_api')
+        return JsonResponse(data)
+
+    def post(self, request):
+        section, action = request.POST.get('section'), request.POST.get('action')
+        pk = request.POST.get('id')
+        model_form = {'labels': (Label, LabelForm), 'concepts': (Concept, ConceptForm), 'trees': (LabelTree, LabelTreeForm)}
+        if section == 'tree-detail' and action in {'relation-add', 'relation-delete'}:
+            tree = get_object_or_404(LabelTreeService.get_queryset(request.user), pk=pk)
+            if action == 'relation-delete':
+                relation = get_object_or_404(LabelTreeRelation, pk=request.POST.get('relation_id'), tree=tree)
+                relation.delete()
+                return JsonResponse({'saved': True})
+            form = LabelTreeRelationForm(request.POST, user=request.user, tree=tree)
+            if form.is_valid():
+                relation = form.save(commit=False); relation.tree = tree; relation.save()
+                return JsonResponse({'saved': True}, status=201)
+            return JsonResponse({'errors': form.errors.get_json_data()}, status=400)
+        if section not in model_form:
+            return JsonResponse({'error': 'Ação inválida.'}, status=400)
+        model, form_class = model_form[section]
+        instance = None
+        if pk:
+            queryset = {'labels': LabelService.get_queryset(request.user),
+                        'concepts': ConceptService.get_queryset(request.user), 'trees': LabelTreeService.get_queryset(request.user)}[section]
+            instance = get_object_or_404(queryset, pk=pk)
+        if action == 'delete':
+            if instance is None:
+                return JsonResponse({'error': 'Item não encontrado.'}, status=404)
+            if section == 'labels' and instance.owner_id != request.user.pk:
+                return JsonResponse({'error': 'Você não pode excluir esta etiqueta.'}, status=403)
+            try:
+                {'labels': LabelService, 'concepts': ConceptService, 'trees': LabelTreeService}[section].delete(instance)
+            except (ProtectedError, ValidationError, IntegrityError) as error:
+                return JsonResponse({'error': str(error) or 'Este item não pode ser excluído.'}, status=400)
+            return JsonResponse({'saved': True})
+        if action not in {'create', 'update'} or (action == 'update' and instance is None):
+            return JsonResponse({'error': 'Ação inválida.'}, status=400)
+        form = form_class(request.POST, user=request.user, instance=instance)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            if section == 'labels': obj.owner = request.user
+            if section in {'concepts', 'trees'}: obj.owner = request.user
+            obj.save(); form.save_m2m()
+            return JsonResponse({'saved': True}, status=201 if instance is None else 200)
+        return JsonResponse({'errors': form.errors.get_json_data()}, status=400)
+
+
+class ConceptView(TimeTrackModelFormView):
+    model, service = Concept, ConceptService
+    template_names = {'list': 'timetrack/concepts/list.html'}
+
+    def render_action(self, request, action, context):
+        if action == 'list':
+            context['page_data'] = classification_page(request, 'concepts')
+            context['page_data'].update(apiUrl=reverse('timetrack:classification_api'), backUrl=reverse('timetrack:week_current'), weekUrl=reverse('timetrack:week_current'), openInModal=True)
+        context.update(vite_dev_server=settings.VITE_DEV_SERVER, vite_dev_server_url=settings.VITE_DEV_SERVER_URL)
+        return super().render_action(request, action, context)
+
+class LabelTreeView(TimeTrackModelFormView):
+    model, service = LabelTree, LabelTreeService
+    template_names = {'list': 'timetrack/trees/list.html', 'detail': 'timetrack/trees/detail.html'}
+    object_context_name = 'tree'
+
+    def render_action(self, request, action, context):
+        if action == 'list':
+            context['page_data'] = classification_page(request, 'trees')
+            context['page_data'].update(apiUrl=reverse('timetrack:classification_api'), backUrl=reverse('timetrack:week_current'), weekUrl=reverse('timetrack:week_current'), openInModal=True)
+        context.update(vite_dev_server=settings.VITE_DEV_SERVER, vite_dev_server_url=settings.VITE_DEV_SERVER_URL)
+        if action == 'detail':
+            tree = context['object']
+            context['page_data'] = classification_page(request, 'tree-detail', tree.pk)
+            context['page_data'].update(apiUrl=reverse('timetrack:classification_api'), backUrl=reverse('timetrack:tree_list'), weekUrl=reverse('timetrack:week_current'), openInModal=True)
+        return super().render_action(request, action, context)
