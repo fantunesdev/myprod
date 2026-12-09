@@ -235,7 +235,12 @@ export default function WeeklyOverview({ initialPage }) {
                 nextPage.backUrl = nextPage.section === 'tree-detail' ? '/timetrack/arvores/' : '/timetrack/';
             }
             if (pushHistory) {
-                window.history.pushState(section ? { timetrackModal: true } : {}, '', target);
+                const nextState = section ? { timetrackModal: true } : {};
+                if (section && window.history.state?.timetrackModal) {
+                    window.history.replaceState(nextState, '', target);
+                } else {
+                    window.history.pushState(nextState, '', target);
+                }
             }
             if (section) {
                 setClassificationPage(nextPage);
