@@ -78,6 +78,7 @@ export function SessionDetailContent({ data }) {
                 {data.notes && <div className="tt-session-detail-wide"><dt>Anotações</dt><dd>{data.notes}</dd></div>}
                 <div className="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{data.labels.length ? data.labels.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
                 <div className="tt-session-detail-wide"><dt>Conceitos</dt><dd>{data.concepts.length ? data.concepts.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
+                {data.measurements?.length > 0 && <div className="tt-session-detail-wide"><dt>Medições</dt><dd>{data.measurements.map(item => <span className="tt-label" key={item.id}>{item.metric}: {item.value} {item.unit} ({new Date(`${item.measuredOn}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })})</span>)}</dd></div>}
             </dl>
         </div>
     );
@@ -85,6 +86,7 @@ export function SessionDetailContent({ data }) {
 
 export default function SessionFormContent({ data, onSubmit, onDelete }) {
     const [values, setValues] = useState(data.values);
+    const [metricValues, setMetricValues] = useState(Object.fromEntries((data.metrics || []).map(metric => [String(metric.id), metric.value || ''])));
     const [labels, setLabels] = useState(data.labels);
     const [labelFilter, setLabelFilter] = useState('');
     const [errors, setErrors] = useState({});
@@ -100,6 +102,11 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
         () => getClassification(selectedLabelIds, selectedConceptIds, { ...data, labels }),
         [data, labels, selectedLabelIds, selectedConceptIds],
     );
+    const activeConceptIds = new Set([...selectedConceptIds, ...classification.derivedConcepts.keys()]);
+    const activeLabelIds = new Set([...selectedLabelIds, ...classification.derivedLabelIds]);
+    const activeMetrics = (data.metrics || []).filter(metric => metric.previouslyMeasured
+        || metric.label_ids.some(id => activeLabelIds.has(String(id)))
+        || metric.concept_ids.some(id => activeConceptIds.has(String(id))));
     const visibleLabelIds = new Set(labels
         .filter(label => label.name.toLocaleLowerCase('pt-BR').includes(labelFilter.trim().toLocaleLowerCase('pt-BR')))
         .map(label => String(label.id)));
@@ -241,6 +248,15 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
                         {classification.derivedConcepts.size > 0 && <p className="tt-muted">Conceitos associados pelas etiquetas: {[...classification.derivedConcepts.values()].join(', ')}</p>}
                         <FieldErrors errors={errors} name="concepts" />
                     </div>
+                    {activeMetrics.length > 0 && <section className="tt-field tt-metrics-field">
+                        <h3>Medições</h3>
+                        <p className="tt-muted">As medições serão registradas com a data desta sessão.</p>
+                        {activeMetrics.map(metric => <div className="tt-field" key={metric.id}>
+                            <label htmlFor={`session-metric-${metric.id}`}>{metric.name} ({metric.unit})</label>
+                            <input id={`session-metric-${metric.id}`} className="form-control" type="number" step="any" name={`metric_${metric.id}`} value={metricValues[String(metric.id)] || ''} onChange={event => setMetricValues(current => ({ ...current, [String(metric.id)]: event.target.value }))} />
+                            <FieldErrors errors={errors} name={`metric_${metric.id}`} />
+                        </div>)}
+                    </section>}
                     <section className="tt-tree-explanation" aria-live="polite">
                         <h4>Árvores</h4>
                         {classification.paths.length ? classification.paths.map((path, index) => (

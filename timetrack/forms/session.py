@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 
 from common.forms import BaseForm
@@ -58,3 +59,17 @@ class TimeEntryForm(BaseForm):
             self.initial['duration_minutes'] = Decimal(self.instance.duration_seconds) / Decimal(60)
         if 'duration_minutes' in self.fields:
             self.fields['duration_minutes'].required = not timer_mode
+
+    def clean(self):
+        cleaned = super().clean()
+        number = forms.DecimalField(max_digits=18, decimal_places=6)
+        self.metric_values = {}
+        for key, raw_value in self.data.items():
+            if not key.startswith('metric_') or not raw_value.strip():
+                continue
+            try:
+                metric_id = int(key[7:])
+                self.metric_values[metric_id] = number.clean(raw_value)
+            except (ValueError, ValidationError):
+                self.add_error(None, f'Informe um valor numérico válido para {key}.')
+        return cleaned

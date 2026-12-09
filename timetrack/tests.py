@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from boards.models import Board, BoardLabel, BoardList, Card
 from common.models import Label
-from .models import Concept, LabelTree, LabelTreeRelation, Record, TimeEntry
+from .models import Concept, LabelTree, LabelTreeRelation, Metric, MetricMeasurement, Record, TimeEntry
 from .services.classification import ClassificationService
 from .services import ActiveTimerExists, TimeEntryService
 
@@ -22,6 +22,92 @@ class TimeTrackTestCase(TestCase):
         self.user = User.objects.create_user(username='timetrack-user', password='pass')
         self.other_user = User.objects.create_user(username='other-user', password='pass')
         self.client.force_login(self.user)
+
+
+class MetricTests(TimeTrackTestCase):
+    def test_metric_crud_associations_and_duplicate_name_validation(self):
+        label = Label.objects.create(owner=self.user, name='Bass')
+        concept = Concept.objects.create(owner=self.user, name='Technique')
+        endpoint = reverse('timetrack:classification_api')
+        response = self.client.post(endpoint, {
+            'section': 'metrics', 'action': 'create', 'name': 'Double Thumb', 'unit': 'BPM',
+            'description': 'Tempo máximo', 'labels': [str(label.pk)], 'concepts': [str(concept.pk)],
+        })
+        self.assertEqual(response.status_code, 201)
+        metric = Metric.objects.get(owner=self.user, name='Double Thumb')
+        self.assertEqual(list(metric.labels.all()), [label])
+        self.assertEqual(list(metric.concepts.all()), [concept])
+        self.assertEqual(self.client.post(endpoint, {
+            'section': 'metrics', 'action': 'create', 'name': 'double thumb', 'unit': 'BPM',
+        }).status_code, 400)
+        response = self.client.post(endpoint, {
+            'section': 'metrics', 'action': 'update', 'id': metric.pk, 'name': metric.name,
+            'unit': 'Hz', 'labels': [str(label.pk)], 'concepts': [str(concept.pk)],
+        })
+        self.assertEqual(response.status_code, 200)
+        metric.refresh_from_db()
+        self.assertEqual(metric.unit, 'Hz')
+
+    def test_session_form_exposes_deduplicated_metrics_from_selected_labels_and_concepts(self):
+        label = Label.objects.create(owner=self.user, name='Bass')
+        concept = Concept.objects.create(owner=self.user, name='Technique')
+        concept.labels.add(label)
+        metric = Metric.objects.create(owner=self.user, name='Tempo', unit='BPM')
+        metric.labels.add(label)
+        metric.concepts.add(concept)
+        response = self.client.get(reverse('timetrack:session_quick_create'), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        payload = response.json()
+        self.assertEqual(payload['metrics'], [{
+            'id': metric.pk, 'name': 'Tempo', 'unit': 'BPM', 'label_ids': [label.pk],
+            'concept_ids': [concept.pk], 'value': '', 'previouslyMeasured': False,
+        }])
+
+    def test_measurements_keep_history_and_edit_preserves_existing_value(self):
+        label = Label.objects.create(owner=self.user, name='Bass')
+        concept = Concept.objects.create(owner=self.user, name='Technique')
+        concept.labels.add(label)
+        metric = Metric.objects.create(owner=self.user, name='Tempo', unit='BPM')
+        metric.labels.add(label)
+        metric.concepts.add(concept)
+        endpoint = reverse('timetrack:session_quick_create')
+        form_data = {
+            'description': 'Practice', 'occurred_on': timezone.localdate().isoformat(), 'duration_minutes': '30',
+            'labels': str(label.pk), 'concepts': str(concept.pk), f'metric_{metric.pk}': '120.5',
+        }
+        response = self.client.post(endpoint, form_data, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 201, response.content)
+        entry = TimeEntry.objects.get(pk=response.json()['id'])
+        measurement = MetricMeasurement.objects.get(time_entry=entry, metric=metric)
+        self.assertEqual(measurement.value, Decimal('120.500000'))
+        self.assertEqual(measurement.measured_on, entry.occurred_on)
+
+        edit_url = reverse('timetrack:session_edit_modal', args=[entry.pk])
+        edit_payload = self.client.get(edit_url, HTTP_X_REQUESTED_WITH='XMLHttpRequest').json()
+        self.assertEqual(edit_payload['metrics'][0]['value'], '120.500000')
+        edit_data = {**form_data, 'duration_minutes': '30', f'metric_{metric.pk}': '120.5'}
+        self.assertEqual(self.client.post(edit_url, edit_data, HTTP_X_REQUESTED_WITH='XMLHttpRequest').status_code, 200)
+        self.assertEqual(MetricMeasurement.objects.filter(time_entry=entry, metric=metric).count(), 1)
+        edit_data[f'metric_{metric.pk}'] = '121'
+        self.assertEqual(self.client.post(edit_url, edit_data, HTTP_X_REQUESTED_WITH='XMLHttpRequest').status_code, 200)
+        self.assertEqual(MetricMeasurement.objects.filter(time_entry=entry, metric=metric).count(), 2)
+
+    def test_session_measurements_require_valid_values_and_associations(self):
+        label = Label.objects.create(owner=self.user, name='Bass')
+        metric = Metric.objects.create(owner=self.user, name='Weight', unit='kg')
+        metric.labels.add(label)
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
+            'description': 'Practice', 'occurred_on': timezone.localdate().isoformat(), 'duration_minutes': '20',
+            'labels': str(label.pk), f'metric_{metric.pk}': 'not-a-number',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(TimeEntry.objects.count(), 0)
+        outsider_metric = Metric.objects.create(owner=self.other_user, name='Private metric', unit='kg')
+        response = self.client.post(reverse('timetrack:session_quick_create'), {
+            'description': 'Practice', 'occurred_on': timezone.localdate().isoformat(), 'duration_minutes': '20',
+            f'metric_{outsider_metric.pk}': '70',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(TimeEntry.objects.count(), 0)
 
 
 class AccessAndTagTests(TimeTrackTestCase):

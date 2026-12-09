@@ -3,7 +3,8 @@ from django.core.exceptions import ValidationError
 
 from common.forms import BaseForm
 from common.models import Label
-from timetrack.models import Concept, LabelTree, LabelTreeRelation
+from timetrack.models import Concept, LabelTree, LabelTreeRelation, Metric
+from timetrack.services.concept import ConceptService
 from timetrack.services.label import LabelService
 
 
@@ -33,6 +34,33 @@ class ConceptForm(BaseForm):
             matches = matches.exclude(pk=self.instance.pk)
         if matches.exists():
             raise ValidationError('Você já tem um conceito com este nome.')
+        return name
+
+
+class MetricForm(BaseForm):
+    concepts = forms.ModelMultipleChoiceField(label='Conceitos', queryset=Concept.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
+    labels = forms.ModelMultipleChoiceField(label='Etiquetas', queryset=Label.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        model = Metric
+        fields = ['name', 'unit', 'description', 'concepts', 'labels']
+        widgets = {'description': forms.Textarea(attrs={'rows': 3})}
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.fields['concepts'].queryset = ConceptService.get_queryset(user)
+        self.fields['labels'].queryset = LabelService.get_queryset(user)
+        for name in ('name', 'unit', 'description'):
+            self.fields[name].label = {'name': 'Nome', 'unit': 'Unidade de medida', 'description': 'Descrição'}[name]
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip()
+        matches = Metric.objects.filter(owner=self.user, name__iexact=name)
+        if self.instance.pk:
+            matches = matches.exclude(pk=self.instance.pk)
+        if matches.exists():
+            raise ValidationError('Você já tem uma métrica com este nome.')
         return name
 
 

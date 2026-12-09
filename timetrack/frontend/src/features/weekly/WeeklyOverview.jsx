@@ -215,7 +215,7 @@ export default function WeeklyOverview({ initialPage }) {
             const section = path.includes('/etiquetas/') ? 'labels'
                 : path.includes('/conceitos/') ? 'concepts'
                     : path.includes('/arvores/') ? (treeMatch ? 'tree-detail' : 'trees')
-                        : modalName ? (modalTreeId ? 'tree-detail' : ({ etiquetas: 'labels', conceitos: 'concepts', arvores: 'trees' })[modalName]) : null;
+                    : modalName ? (modalTreeId ? 'tree-detail' : ({ etiquetas: 'labels', conceitos: 'concepts', metricas: 'metrics', arvores: 'trees' })[modalName]) : null;
             const treeId = treeMatch?.[1] || modalTreeId;
             if (section) {
                 requestTarget = new URL(initialPage.apiUrl || initialPage.urls?.classificationApi, window.location.origin);

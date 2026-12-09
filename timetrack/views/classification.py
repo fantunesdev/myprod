@@ -6,9 +6,10 @@ from django.http import JsonResponse
 from django.views import View
 
 from timetrack.forms import ConceptForm, LabelTreeForm, LabelTreeRelationForm
+from timetrack.forms.classification import MetricForm
 from timetrack.forms import LabelForm
 from common.models import Label
-from timetrack.models import Concept, LabelTree, LabelTreeRelation
+from timetrack.models import Concept, LabelTree, LabelTreeRelation, Metric
 from timetrack.services import ConceptService, LabelService, LabelTreeService
 from timetrack.views.base import TimeTrackModelFormView
 from django.urls import reverse
@@ -48,6 +49,7 @@ def classification_page(request, section, tree_id=None):
     navigation_urls = {
         'labels': reverse('timetrack:label_list'),
         'concepts': reverse('timetrack:concept_list'),
+        'metrics': reverse('timetrack:concept_list') + '?modal=metricas',
         'trees': reverse('timetrack:tree_list'),
     }
     if section == 'labels':
@@ -61,6 +63,15 @@ def classification_page(request, section, tree_id=None):
         return {'kind': 'classification', 'section': section, 'title': 'Conceitos', 'items': items,
                 'labels': [{'id': l.pk, 'name': l.name} for l in labels],
                 'description': 'Áreas amplas que você acompanha.', 'navigationUrls': navigation_urls}
+    if section == 'metrics':
+        items = [{'id': x.pk, 'name': x.name, 'unit': x.unit, 'description': x.description,
+                  'concepts': [{'id': c.pk, 'name': c.name} for c in x.concepts.all()],
+                  'labels': [{'id': l.pk, 'name': l.name} for l in x.labels.all()]}
+                 for x in Metric.objects.filter(owner=request.user).prefetch_related('concepts', 'labels')]
+        return {'kind': 'classification', 'section': section, 'title': 'Métricas', 'items': items,
+                'labels': [{'id': l.pk, 'name': l.name} for l in labels],
+                'concepts': [{'id': c.pk, 'name': c.name} for c in ConceptService.get_queryset(request.user)],
+                'description': 'Medidas quantitativas reutilizáveis.', 'navigationUrls': navigation_urls}
     trees = LabelTreeService.get_queryset(request.user).prefetch_related('relations__source_label', 'relations__related_label')
     if tree_id:
         tree = get_object_or_404(trees, pk=tree_id)
@@ -92,7 +103,7 @@ class ClassificationAPIView(LoginRequiredMixin, View):
     def post(self, request):
         section, action = request.POST.get('section'), request.POST.get('action')
         pk = request.POST.get('id')
-        model_form = {'labels': (Label, LabelForm), 'concepts': (Concept, ConceptForm), 'trees': (LabelTree, LabelTreeForm)}
+        model_form = {'labels': (Label, LabelForm), 'concepts': (Concept, ConceptForm), 'metrics': (Metric, MetricForm), 'trees': (LabelTree, LabelTreeForm)}
         if section == 'tree-detail' and action in {'relation-add', 'relation-delete'}:
             tree = get_object_or_404(LabelTreeService.get_queryset(request.user), pk=pk)
             if action == 'relation-delete':
@@ -110,7 +121,7 @@ class ClassificationAPIView(LoginRequiredMixin, View):
         instance = None
         if pk:
             queryset = {'labels': LabelService.get_queryset(request.user),
-                        'concepts': ConceptService.get_queryset(request.user), 'trees': LabelTreeService.get_queryset(request.user)}[section]
+                        'concepts': ConceptService.get_queryset(request.user), 'metrics': Metric.objects.filter(owner=request.user), 'trees': LabelTreeService.get_queryset(request.user)}[section]
             instance = get_object_or_404(queryset, pk=pk)
         if action == 'delete':
             if instance is None:
@@ -118,7 +129,10 @@ class ClassificationAPIView(LoginRequiredMixin, View):
             if section == 'labels' and instance.owner_id != request.user.pk:
                 return JsonResponse({'error': 'Você não pode excluir esta etiqueta.'}, status=403)
             try:
-                {'labels': LabelService, 'concepts': ConceptService, 'trees': LabelTreeService}[section].delete(instance)
+                if section == 'metrics':
+                    instance.delete()
+                else:
+                    {'labels': LabelService, 'concepts': ConceptService, 'trees': LabelTreeService}[section].delete(instance)
             except (ProtectedError, ValidationError, IntegrityError) as error:
                 return JsonResponse({'error': str(error) or 'Este item não pode ser excluído.'}, status=400)
             return JsonResponse({'saved': True})
@@ -128,7 +142,7 @@ class ClassificationAPIView(LoginRequiredMixin, View):
         if form.is_valid():
             obj = form.save(commit=False)
             if section == 'labels': obj.owner = request.user
-            if section in {'concepts', 'trees'}: obj.owner = request.user
+            if section in {'concepts', 'metrics', 'trees'}: obj.owner = request.user
             obj.save(); form.save_m2m()
             return JsonResponse({'saved': True}, status=201 if instance is None else 200)
         return JsonResponse({'errors': form.errors.get_json_data()}, status=400)

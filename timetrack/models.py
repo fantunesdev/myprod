@@ -140,6 +140,47 @@ class TimeEntry(models.Model):
         return duration
 
 
+class Metric(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='timetrack_metrics', verbose_name='proprietário',
+    )
+    name = models.CharField('nome', max_length=120)
+    unit = models.CharField('unidade', max_length=40)
+    description = models.TextField('descrição', blank=True)
+    concepts = models.ManyToManyField(Concept, blank=True, related_name='metrics', verbose_name='conceitos')
+    labels = models.ManyToManyField(Label, blank=True, related_name='timetrack_metrics', verbose_name='etiquetas')
+    created_at = models.DateTimeField('criada em', auto_now_add=True)
+    updated_at = models.DateTimeField('atualizada em', auto_now=True)
+
+    class Meta:
+        ordering = ['name', 'id']
+        constraints = [models.UniqueConstraint(fields=['owner', 'name'], name='timetrack_metric_owner_name_uniq')]
+        verbose_name = 'métrica'
+        verbose_name_plural = 'métricas'
+
+    def __str__(self):
+        return f'{self.name} ({self.unit})'
+
+
+class MetricMeasurement(models.Model):
+    metric = models.ForeignKey(Metric, on_delete=models.PROTECT, related_name='measurements', verbose_name='métrica')
+    time_entry = models.ForeignKey(
+        TimeEntry, on_delete=models.CASCADE, related_name='metric_measurements', verbose_name='sessão do TimeTrack',
+    )
+    value = models.DecimalField('valor', max_digits=18, decimal_places=6)
+    measured_on = models.DateField('data da medição')
+    created_at = models.DateTimeField('registrada em', auto_now_add=True)
+
+    class Meta:
+        ordering = ['measured_on', 'created_at', 'id']
+        indexes = [models.Index(fields=['metric', 'measured_on'])]
+        verbose_name = 'medição de métrica'
+        verbose_name_plural = 'medições de métricas'
+
+    def __str__(self):
+        return f'{self.metric}: {self.value} {self.metric.unit}'
+
+
 class Record(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='timetrack_records')
     content = models.TextField()

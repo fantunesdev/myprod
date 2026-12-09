@@ -8,7 +8,7 @@ from django.views import View
 
 from timetrack.formatting import format_duration
 from timetrack.forms import TimeEntryForm
-from timetrack.models import ConceptLabel, LabelTreeRelation, TimeEntry
+from timetrack.models import ConceptLabel, LabelTreeRelation, Metric, MetricMeasurement, TimeEntry
 from timetrack.services import TimeEntryService
 from timetrack.services import ClassificationService
 
@@ -63,8 +63,25 @@ def session_form_payload(form, form_action, *, title, submit_label, can_start_ti
         'values': values,
         'labels': [{'id': label.pk, 'name': label.name} for label in form.fields['labels'].queryset],
         'concepts': [{'id': concept.pk, 'name': concept.name} for concept in form.fields['concepts'].queryset],
+        'metrics': metric_form_context(form),
         **classification_context(form.user),
     }
+
+
+def metric_form_context(form):
+    entry = form.instance if form.instance and form.instance.pk else None
+    metrics = Metric.objects.filter(owner=form.user).prefetch_related('labels', 'concepts')
+    latest = {}
+    if entry:
+        for measurement in MetricMeasurement.objects.filter(time_entry=entry).order_by('metric_id', '-measured_on', '-created_at', '-id'):
+            latest.setdefault(measurement.metric_id, measurement.value)
+    return [{
+        'id': metric.pk, 'name': metric.name, 'unit': metric.unit,
+        'label_ids': [label.pk for label in metric.labels.all()],
+        'concept_ids': [concept.pk for concept in metric.concepts.all()],
+        'value': str(latest[metric.pk]) if metric.pk in latest else '',
+        'previouslyMeasured': metric.pk in latest,
+    } for metric in metrics]
 
 
 def session_detail_payload(entry):
@@ -82,6 +99,10 @@ def session_detail_payload(entry):
         'status': status_labels[entry.status],
         'labels': [{'id': label.pk, 'name': label.name} for label in ClassificationService.effective_labels(entry)],
         'concepts': [{'id': concept.pk, 'name': concept.name} for concept in ClassificationService.effective_concepts(entry)],
+        'measurements': [{
+            'id': measurement.pk, 'metric': measurement.metric.name, 'unit': measurement.metric.unit,
+            'value': str(measurement.value), 'measuredOn': measurement.measured_on.isoformat(),
+        } for measurement in entry.metric_measurements.select_related('metric')],
     }
 
 
@@ -154,7 +175,17 @@ class SessionDuplicateView(LoginRequiredMixin, View):
         source = self.get_source(request, pk)
         form = TimeEntryForm(request.POST, user=request.user)
         if form.is_valid():
-            entry = TimeEntryService.create(form, user=request.user)
+            try:
+                entry = TimeEntryService.create(form, user=request.user)
+            except ValidationError as error:
+                form.add_error(None, error)
+                if is_spa_request(request):
+                    return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
+                return render(request, self.template_name, {
+                    'form': form, 'source': source, 'form_action': reverse('timetrack:session_duplicate', args=[source.pk]),
+                    'card_title': 'Dados da sessão', 'submit_label': 'Criar sessão', 'show_quick_label_button': True,
+                    **classification_context(request.user),
+                })
             return JsonResponse({'saved': True, 'id': entry.pk}, status=201)
         if is_spa_request(request):
             return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
@@ -268,7 +299,13 @@ class SessionEditModalView(LoginRequiredMixin, View):
         entry = self.get_entry(request, pk)
         form = self.get_form(request, entry)
         if form.is_valid():
-            TimeEntryService.update(form, entry, user=request.user)
+            try:
+                TimeEntryService.update(form, entry, user=request.user)
+            except ValidationError as error:
+                form.add_error(None, error)
+                if is_spa_request(request):
+                    return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
+                return render(request, self.template_name, self.get_context(form, entry))
             return JsonResponse({'saved': True, 'id': entry.pk})
         if is_spa_request(request):
             return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)

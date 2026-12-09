@@ -2,11 +2,12 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 
 from common.services import BaseService
-from timetrack.models import TimeEntry
+from timetrack.models import Metric, MetricMeasurement, TimeEntry
+from timetrack.services.classification import ClassificationService
 
 
 def duration_seconds_from_minutes(minutes):
@@ -44,6 +45,7 @@ class TimeEntryService(BaseService):
             form.instance.status = TimeEntry.Status.COMPLETED
             form.instance.timer_started_at = None
         entry = super().create(form, user=user, **kwargs)
+        cls._save_measurements(entry, form, user)
         if timer_mode:
             cls._activate_locked(entry, timezone.now())
         return entry
@@ -53,7 +55,30 @@ class TimeEntryService(BaseService):
     def update(cls, form, instance, user=None):
         if 'duration_minutes' in form.cleaned_data:
             form.instance.duration_seconds = duration_seconds_from_minutes(form.cleaned_data['duration_minutes'])
-        return super().update(form, instance, user=user)
+        entry = super().update(form, instance, user=user)
+        cls._save_measurements(entry, form, user)
+        return entry
+
+    @staticmethod
+    def _save_measurements(entry, form, user):
+        values = getattr(form, 'metric_values', {})
+        if not values:
+            return
+        eligible = Metric.objects.filter(owner=user).filter(
+            models.Q(concepts__in=ClassificationService.effective_concepts(entry))
+            | models.Q(labels__in=ClassificationService.effective_labels(entry))
+        ).distinct()
+        eligible_ids = set(eligible.values_list('pk', flat=True))
+        existing_ids = set(MetricMeasurement.objects.filter(time_entry=entry).values_list('metric_id', flat=True))
+        for metric_id, value in values.items():
+            if metric_id not in eligible_ids and metric_id not in existing_ids:
+                raise ValidationError('Esta métrica não está associada às etiquetas ou conceitos da sessão.')
+            metric = Metric.objects.get(pk=metric_id, owner=user)
+            previous = MetricMeasurement.objects.filter(time_entry=entry, metric=metric).order_by('-measured_on', '-created_at', '-id').first()
+            if previous is None or previous.value != value:
+                MetricMeasurement.objects.create(
+                    metric=metric, time_entry=entry, value=value, measured_on=entry.occurred_on,
+                )
 
     @classmethod
     @transaction.atomic
