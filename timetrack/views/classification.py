@@ -49,7 +49,7 @@ def classification_page(request, section, tree_id=None):
     navigation_urls = {
         'labels': reverse('timetrack:label_list'),
         'concepts': reverse('timetrack:concept_list'),
-        'metrics': reverse('timetrack:concept_list') + '?modal=metricas',
+        'metrics': reverse('timetrack:classification_api') + '?section=metrics',
         'trees': reverse('timetrack:tree_list'),
     }
     if section == 'labels':

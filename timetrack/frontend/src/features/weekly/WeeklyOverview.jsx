@@ -210,12 +210,13 @@ export default function WeeklyOverview({ initialPage }) {
             let requestTarget = target;
             const path = target.pathname;
             const modalName = target.searchParams.get('modal');
+            const requestedSection = target.searchParams.get('section');
             const modalTreeId = target.searchParams.get('arvore');
             const treeMatch = path.match(/\/arvores\/(\d+)\//);
-            const section = path.includes('/etiquetas/') ? 'labels'
+            const section = requestedSection || (path.includes('/etiquetas/') ? 'labels'
                 : path.includes('/conceitos/') ? 'concepts'
                     : path.includes('/arvores/') ? (treeMatch ? 'tree-detail' : 'trees')
-                    : modalName ? (modalTreeId ? 'tree-detail' : ({ etiquetas: 'labels', conceitos: 'concepts', metricas: 'metrics', arvores: 'trees' })[modalName]) : null;
+                    : modalName ? (modalTreeId ? 'tree-detail' : ({ etiquetas: 'labels', conceitos: 'concepts', metricas: 'metrics', arvores: 'trees' })[modalName]) : null);
             const treeId = treeMatch?.[1] || modalTreeId;
             if (section) {
                 requestTarget = new URL(initialPage.apiUrl || initialPage.urls?.classificationApi, window.location.origin);

@@ -25,6 +25,13 @@ class TimeTrackTestCase(TestCase):
 
 
 class MetricTests(TimeTrackTestCase):
+    def test_metrics_tab_uses_a_route_that_resolves_to_the_metrics_section(self):
+        response = self.client.get(reverse('timetrack:classification_api') + '?section=concepts')
+        self.assertEqual(response.status_code, 200)
+        metrics_url = response.json()['navigationUrls']['metrics']
+        self.assertEqual(metrics_url, reverse('timetrack:classification_api') + '?section=metrics')
+        self.assertEqual(self.client.get(metrics_url).json()['section'], 'metrics')
+
     def test_metric_crud_associations_and_duplicate_name_validation(self):
         label = Label.objects.create(owner=self.user, name='Bass')
         concept = Concept.objects.create(owner=self.user, name='Technique')
