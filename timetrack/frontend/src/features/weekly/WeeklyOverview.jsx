@@ -473,6 +473,7 @@ export default function WeeklyOverview({ initialPage }) {
                     <p>{formatWeekRange(page.week.start, page.week.end)} · Semana {page.week.number}</p>
                 </div>
                 <div className="tt-actions">
+                    <a className="btn" href={page.urls.analytics}>Análises</a>
                     <button className="btn tt-classification-open" type="button" onClick={() => navigate(page.urls.labels)}>
                         <i className="fa-solid fa-tags" aria-hidden="true" /> Classificação
                     </button>

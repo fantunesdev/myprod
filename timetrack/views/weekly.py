@@ -133,6 +133,7 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
             'messages': [{'text': str(message), 'tags': str(message.tags)} for message in request._messages]
             if hasattr(request, '_messages') else [],
             'urls': {
+                'analytics': reverse('timetrack:analytics_page'),
                 'concepts': reverse('timetrack:concept_list'),
                 'trees': reverse('timetrack:tree_list'),
                 'labels': reverse('timetrack:label_list'),
