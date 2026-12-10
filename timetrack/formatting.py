@@ -41,11 +41,15 @@ _HTML_NOTES_TAG = re.compile(
 
 def notes_for_display(value):
     """Convert legacy rich-text notes to readable, safe plain/Markdown text."""
-    if not value or not _HTML_NOTES_TAG.search(value):
-        return value or ''
-    parser = _LegacyNotesParser()
-    parser.feed(value)
-    parser.close()
-    text = ''.join(parser.parts).replace('\xa0', ' ').replace('\r\n', '\n').replace('\r', '\n')
+    if not value:
+        return ''
+    if _HTML_NOTES_TAG.search(value):
+        parser = _LegacyNotesParser()
+        parser.feed(value)
+        parser.close()
+        value = ''.join(parser.parts)
+    text = value.replace('\xa0', ' ').replace('\r\n', '\n').replace('\r', '\n')
+    text = re.sub(r'(?m)^Horário original: início .*; fim .*$', '', text)
+    text = re.sub(r'(?m)^\[Atividades #[0-9]+\]\s*$', '', text)
     text = re.sub(r'\n[ \t]*\n(?:[ \t]*\n)+', '\n\n', text)
     return text.strip()

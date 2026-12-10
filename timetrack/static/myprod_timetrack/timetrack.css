@@ -145,8 +145,10 @@
 .tt-tree-caption h2 { margin: 0 0 5px; font-size: 1.05rem; }
 .tt-tree-caption p { margin: 0; color: var(--tt-muted); font-size: .88rem; }
 .tt-label-filter-empty { margin: 0; color: var(--tt-muted); font-size: .88rem; }
-.tt-label-activities-grid { display:grid; grid-template-columns:minmax(250px,340px) minmax(0,1fr); gap:18px; align-items:start; }
-.tt-label-activities-sidebar,.tt-label-activities-content { min-width:0; padding:16px; }
+.tt-label-activities-grid { display:grid; width:100%; grid-template-columns:minmax(280px,340px) minmax(0,1fr); grid-template-areas:"labels activities"; gap:18px; align-items:start; direction:ltr; }
+.tt-label-activities-sidebar,.tt-label-activities-content { width:100%; min-width:0; padding:16px; }
+.tt-label-activities-sidebar { grid-area:labels; }
+.tt-label-activities-content { grid-area:activities; }
 .tt-label-activities-sidebar { display:grid; gap:12px; }
 .tt-label-activities-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .tt-label-activities-heading h2 { margin:0 0 5px; }
@@ -173,7 +175,7 @@
 .tt-label-activities-pagination { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; }
 .tt-label-activities-pagination span { color:var(--tt-muted); font-size:.85rem; text-align:center; }
 .tt-label-activity-dialog { max-height:90vh; }
-@media(max-width:850px) { .tt-label-activities-grid { grid-template-columns:1fr; } .tt-label-activities-list { max-height:35vh; } }
+@media(max-width:850px) { .tt-label-activities-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"labels" "activities"; } .tt-label-activities-list { max-height:35vh; } }
 @media(max-width:520px) { .tt-label-activities-heading,.tt-label-activity-row { align-items:flex-start; flex-direction:column; } .tt-label-activity-meta { width:100%; justify-content:flex-end; } .tt-label-activities-pagination { flex-wrap:wrap; justify-content:center; } }
 .tt-add-label { justify-self: start; min-height: 34px; margin-top: 3px; padding: 6px 10px; font-size: .88rem; }
 .tt-dialog { width: min(440px, calc(100% - 28px)); padding: 0; color: #ccc; background: #131313; border: 1px solid #303030; border-radius: 4px; box-shadow: 0 16px 48px #000a; }
