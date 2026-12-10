@@ -84,6 +84,17 @@ function renderNotes(text) {
     let index = 0;
     while (index < lines.length) {
         if (!lines[index].trim()) { index += 1; continue; }
+        if (/^\s*```/.test(lines[index])) {
+            index += 1;
+            const code = [];
+            while (index < lines.length && !/^\s*```/.test(lines[index])) {
+                code.push(lines[index]);
+                index += 1;
+            }
+            if (index < lines.length) index += 1;
+            blocks.push(<pre key={`note-code-${blocks.length}`}><code>{code.join('\n')}</code></pre>);
+            continue;
+        }
         const numbered = /^\s*\d+\.\s+/.test(lines[index]);
         if (/^\s*[-*]\s+/.test(lines[index]) || numbered) {
             const items = [];
@@ -104,6 +115,12 @@ function renderNotes(text) {
         blocks.push(<p key={`note-block-${blocks.length}`}>{paragraph.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{renderInlineNotes(line, `note-${blocks.length}-${lineIndex}`)}</Fragment>)}</p>);
     }
     return blocks;
+}
+
+function formatLegacyDateTime(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    return `${date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 function formatSelectedText(textarea, current, update, before, after = '') {
@@ -162,10 +179,11 @@ export function SessionDetailContent({ data }) {
         <div className="box-body">
             <dl className="tt-session-details">
                 <div><dt>Data</dt><dd>{date}</dd></div>
+                {data.originalStart && <div><dt>Início</dt><dd>{formatLegacyDateTime(data.originalStart)}</dd></div>}
+                {data.originalEnd && <div><dt>Conclusão</dt><dd>{formatLegacyDateTime(data.originalEnd)}</dd></div>}
                 <div><dt>Situação</dt><dd>{data.status}</dd></div>
                 <div><dt>Tempo</dt><dd>{data.duration}</dd></div>
-                <div className="tt-session-detail-wide"><dt>Descrição</dt><dd>{data.description}</dd></div>
-                {data.notes && <div className="tt-session-detail-wide"><dt>Anotações</dt><dd className="tt-session-notes">{renderNotes(data.notes)}</dd></div>}
+                {data.notes && <div className="tt-session-detail-wide"><dt>Detalhamento</dt><dd className="tt-session-notes">{renderNotes(data.notes)}</dd></div>}
                 <div className="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{data.labels.length ? data.labels.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
                 <div className="tt-session-detail-wide"><dt>Conceitos</dt><dd>{data.concepts.length ? data.concepts.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
                 {data.measurements?.length > 0 && <div className="tt-session-detail-wide"><dt>Medições</dt><dd>{data.measurements.map(item => <span className="tt-label" key={item.id}>{item.metric}: {item.value} {item.unit} ({new Date(`${item.measuredOn}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })})</span>)}</dd></div>}

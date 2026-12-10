@@ -43,8 +43,9 @@ function formatDuration(seconds) {
 }
 
 function truncate(text, limit = 120) {
-    const characters = Array.from(text || '');
-    return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : text;
+    const preview = (text || '').replace(/```[\s\S]*?```/g, ' Trecho de código ').replace(/`([^`]+)`/g, '$1').replace(/\s+/g, ' ').trim();
+    const characters = Array.from(preview);
+    return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : preview;
 }
 
 function HoursChart({ totals }) {
@@ -609,7 +610,7 @@ export default function WeeklyOverview({ initialPage }) {
             </section>
 
             <dialog
-                className="tt-dialog tt-action-dialog"
+                className={`tt-dialog tt-action-dialog${dialog?.data?.kind === 'session-detail' ? ' tt-session-detail-dialog' : ''}`}
                 ref={dialogElement}
                 aria-labelledby="timetrack-dialog-title"
                 onCancel={event => { event.preventDefault(); closeDialog(); }}

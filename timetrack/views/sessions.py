@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
-from timetrack.formatting import format_duration, notes_for_display
+from timetrack.formatting import format_duration, legacy_session_times, notes_for_display
 from timetrack.forms import TimeEntryForm
 from timetrack.models import ConceptLabel, LabelTreeRelation, Metric, MetricMeasurement, TimeEntry
 from timetrack.services import TimeEntryService
@@ -96,8 +96,10 @@ def session_detail_payload(entry):
     }
     return {
         'kind': 'session-detail',
+        'title': entry.description,
         'description': entry.description,
         'notes': notes_for_display(entry.notes),
+        **legacy_session_times(entry.notes),
         'occurredOn': entry.occurred_on.isoformat(),
         'duration': format_duration(entry.current_duration_seconds()),
         'status': status_labels[entry.status],
@@ -136,6 +138,7 @@ class SessionModalDetailView(LoginRequiredMixin, View):
         return render(request, 'timetrack/sessions/modal_detail.html', {
             'entry': entry,
             'notes_display': notes_for_display(entry.notes),
+            'legacy_times': legacy_session_times(entry.notes),
             'duration_label': format_duration(entry.current_duration_seconds()),
             'effective_labels': ClassificationService.effective_labels(entry),
             'effective_concepts': ClassificationService.effective_concepts(entry),

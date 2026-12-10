@@ -183,7 +183,9 @@
 .tt-dialog-form { display: grid; gap: 12px; padding: 22px; }
 .tt-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tt-dialog-heading h2 { margin: 0; color: #f2f2f2; }
+.tt-session-detail-dialog .tt-dialog-heading h2 { min-width: 0; overflow-wrap: anywhere; }
 .tt-action-dialog { width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 16px; background: #191919; }
+.tt-session-detail-dialog.tt-action-dialog, .tt-analysis-dialog.tt-session-detail-dialog { width: min(1120px, calc(100vw - 32px)); }
 .tt-classification-dialog { width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 16px; background: #191919; }
 .tt-classification-dialog > .tt-page { margin-top: 0; }
 .tt-dialog-status { min-height: 1.25em; margin: 10px 0; color: var(--tt-muted); }
@@ -201,6 +203,8 @@
 .tt-session-notes p:last-child, .tt-session-notes ul:last-child, .tt-session-notes ol:last-child { margin-bottom:0; }
 .tt-session-notes ul, .tt-session-notes ol { margin:0 0 8px; padding-left:22px; }
 .tt-session-notes code { padding:1px 4px; border-radius:3px; background:rgba(255,255,255,.08); }
+.tt-session-notes pre { max-width:100%; margin:10px 0; padding:12px 14px; overflow:auto; color:#ddd; background:#0e0e0e; border:1px solid #303030; border-radius:4px; white-space:pre; }
+.tt-session-notes pre code { padding:0; background:transparent; font: .9rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .tt-dialog-close { padding: 0 4px; color: #aaa; background: transparent; border: 0; font-size: 25px; cursor: pointer; }
 .tt-dialog-form > label { font-weight: 700; }
 .tt-confirm-delete-dialog { width: min(460px, calc(100vw - 28px)); }
@@ -228,9 +232,11 @@
 .tt-record-content { margin: 14px 0; line-height: 1.55; overflow-wrap: anywhere; }
 .tt-record-content p:last-child { margin-bottom: 0; }
 .tt-record-cell { min-width: 240px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tt-session-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
-.tt-session-details dt { margin-bottom: 5px; color: var(--tt-muted); font-size: .78rem; font-weight: 700; text-transform: uppercase; }
-.tt-session-details dd { margin: 0; }
+.tt-session-details { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.tt-session-details > div:not(.tt-session-detail-wide) { display: flex; flex-wrap: wrap; gap: 5px; }
+.tt-session-details dt { color: var(--tt-muted); font-weight: 400; }
+.tt-session-details dt::after { content: ':'; }
+.tt-session-details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .tt-session-details dd p:last-child { margin-bottom: 0; }
 .tt-session-details .tt-session-detail-wide { grid-column: 1 / -1; }
 
@@ -243,8 +249,8 @@
     .tt-session-table { min-width: 720px; }
     .tt-action-content .tt-modal-form { grid-template-columns: 1fr; }
     .tt-action-content .tt-field-labels, .tt-action-content .tt-modal-form .tt-form-actions { grid-column: auto; }
-    .tt-session-details { grid-template-columns: 1fr; }
-    .tt-session-details .tt-session-detail-wide { grid-column: auto; }
+    .tt-session-detail-dialog.tt-action-dialog, .tt-analysis-dialog.tt-session-detail-dialog { width: calc(100vw - 20px); padding: 12px; }
+    .tt-session-details > div:not(.tt-session-detail-wide) { flex-direction: column; gap: 1px; }
 }
 .tt-analysis-page { max-width: 1440px; }
 .tt-analysis-nav { display:flex; align-items:center; gap:14px; margin-bottom:14px; color:var(--tt-muted); }

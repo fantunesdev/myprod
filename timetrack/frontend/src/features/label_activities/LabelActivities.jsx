@@ -8,8 +8,9 @@ const formatDuration = seconds => {
 };
 const formatDate = value => new Date(`${value}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 const truncate = (text, limit = 180) => {
-    const characters = Array.from(text || '');
-    return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : text;
+    const preview = (text || '').replace(/```[\s\S]*?```/g, ' Trecho de código ').replace(/`([^`]+)`/g, '$1').replace(/\s+/g, ' ').trim();
+    const characters = Array.from(preview);
+    return characters.length > limit ? `${characters.slice(0, limit - 1).join('')}…` : preview;
 };
 
 export default function LabelActivities({ initialPage }) {
@@ -192,7 +193,7 @@ export default function LabelActivities({ initialPage }) {
                 </>}
             </section>
         </div>
-        <dialog ref={dialogRef} className="tt-dialog tt-action-dialog tt-label-activity-dialog" onCancel={event => { event.preventDefault(); setDialog(null); }}>
+        <dialog ref={dialogRef} className={`tt-dialog tt-action-dialog tt-label-activity-dialog${dialog?.data?.kind === 'session-detail' ? ' tt-session-detail-dialog' : ''}`} onCancel={event => { event.preventDefault(); setDialog(null); }}>
             <div className="tt-dialog-heading"><h2>{dialog?.data?.title || (dialog?.kind === 'session-detail' ? 'Detalhe da sessão' : 'Sessão')}</h2><button className="tt-dialog-close" type="button" onClick={() => setDialog(null)} aria-label="Fechar">×</button></div>
             <p className="tt-dialog-status" role="status" aria-live="polite">{dialog?.loading ? 'Carregando…' : dialog?.error || ''}</p>
             {dialog?.data?.kind === 'session-detail' && <><SessionDetailContent data={dialog.data} /><div className="tt-form-actions"><button className="btn btn-primary" onClick={() => openDialog(dialog.entry, 'session-form')}>Editar sessão</button></div></>}
