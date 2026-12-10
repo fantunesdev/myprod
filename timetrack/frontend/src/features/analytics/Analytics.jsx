@@ -11,18 +11,30 @@ const formatDuration = seconds => {
     return hours ? `${hours}h ${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`;
 };
 const prettyDate = value => new Date(`${value}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+const formatTimelineLabel = (period, scale) => {
+    if (scale === 'year') {
+        const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        return months[Number(period.slice(5, 7)) - 1] || period.slice(5);
+    }
+    if (scale === 'week') {
+        const day = new Date(`${period}T00:00:00Z`);
+        const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+        return `${String(day.getUTCDate()).padStart(2, '0')}\n(${weekdays[day.getUTCDay()]})`;
+    }
+    return period.slice(-2);
+};
 
 function contextChart(type, id, nodeId = '') {
-    if (type === 'concept' || type === 'label') return { level: 'trees', contextType: type, contextId: String(id), treeId: '' };
+    if (type === 'concept') return { level: 'nodes', contextType: type, contextId: String(id), treeId: '', nodeId: '' };
     if (type === 'tree') return { level: 'nodes', contextType: type, contextId: String(id), treeId: String(id), nodeId: nodeId ? String(nodeId) : '' };
     return null;
 }
 
-function DrilldownBarChart({ items, title, onSelect, onBack }) {
+function DrilldownBarChart({ items, title, onSelect, onBack, interactive = true }) {
     const canvasRef = useRef(null);
     const chartRef = useRef(null);
     const callbacksRef = useRef(null);
-    callbacksRef.current = { onSelect, onBack };
+    callbacksRef.current = { onSelect, onBack, interactive };
     const itemsRef = useRef(items);
     itemsRef.current = items;
 
@@ -32,8 +44,54 @@ function DrilldownBarChart({ items, title, onSelect, onBack }) {
         chartRef.current = new Chart(canvasRef.current.getContext('2d'), {
             type: 'bar',
             data: { labels: [], datasets: [{ label: 'Tempo', data: [], backgroundColor: 'rgba(139, 0, 0, 0.78)', borderColor: 'rgba(139, 0, 0, 1)', borderWidth: 1 }] },
+            plugins: [{
+                afterDatasetsDraw(chart) {
+                    const items = itemsRef.current;
+                    if (!items.some(item => item.groupName)) return;
+                    const bars = chart.getDatasetMeta(0).data;
+                    const area = chart.chartArea;
+                    const ctx = chart.ctx;
+                    let start = 0;
+                    while (start < items.length) {
+                        let end = start;
+                        while (end + 1 < items.length && items[end + 1].groupName === items[start].groupName) end += 1;
+                        const first = bars[start]?._model;
+                        const last = bars[end]?._model;
+                        if (first && last) {
+                            const left = first.x - first.width / 2 - 8;
+                            const right = last.x + last.width / 2 + 8;
+                            const top = area.top - 5;
+                            const bottom = area.bottom + 5;
+                            const radius = 7;
+                            ctx.save();
+                            ctx.strokeStyle = 'rgba(190, 190, 190, 0.38)';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(left + radius, top);
+                            ctx.lineTo(right - radius, top);
+                            ctx.quadraticCurveTo(right, top, right, top + radius);
+                            ctx.lineTo(right, bottom - radius);
+                            ctx.quadraticCurveTo(right, bottom, right - radius, bottom);
+                            ctx.lineTo(left + radius, bottom);
+                            ctx.quadraticCurveTo(left, bottom, left, bottom - radius);
+                            ctx.lineTo(left, top + radius);
+                            ctx.quadraticCurveTo(left, top, left + radius, top);
+                            ctx.closePath();
+                            ctx.stroke();
+                            ctx.fillStyle = '#cccccc';
+                            ctx.font = '12px sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'bottom';
+                            ctx.fillText(items[start].groupName, (left + right) / 2, top - 3);
+                            ctx.restore();
+                        }
+                        start = end + 1;
+                    }
+                },
+            }],
             options: {
                 responsive: true, maintainAspectRatio: false, legend: { display: false },
+                layout: { padding: { top: 18 } },
                 scales: {
                     xAxes: [{ ticks: { fontColor: '#cccccc' }, gridLines: { color: '#303030' } }],
                     yAxes: [{ ticks: { beginAtZero: true, fontColor: '#999999', callback: value => formatDuration(value) },
@@ -42,10 +100,11 @@ function DrilldownBarChart({ items, title, onSelect, onBack }) {
                 title: { display: true, text: title, fontColor: '#cccccc' },
                 tooltips: { callbacks: { label: item => formatDuration(item.yLabel) } },
                 onClick: (event, elements) => {
+                    if (!callbacksRef.current.interactive) return;
                     if (elements?.length) callbacksRef.current.onSelect(itemsRef.current[elements[0]._index]);
                     else callbacksRef.current.onBack?.();
                 },
-                onHover: (event, elements) => { chartRef.current.canvas.style.cursor = elements?.length ? 'pointer' : 'default'; },
+                onHover: (event, elements) => { chartRef.current.canvas.style.cursor = callbacksRef.current.interactive && elements?.length ? 'pointer' : 'default'; },
             },
         });
         return () => { chartRef.current?.destroy(); chartRef.current = null; };
@@ -61,7 +120,7 @@ function DrilldownBarChart({ items, title, onSelect, onBack }) {
     }, [items, title]);
 
     return <div className="tt-analysis-bar-chart">
-        <canvas ref={canvasRef} role="img" aria-label={`${title}. Clique em uma barra para detalhar; clique fora das barras para voltar.`} />
+        <canvas ref={canvasRef} role="img" aria-label={`${title}.${interactive ? ' Clique em uma barra para detalhar; clique fora das barras para voltar.' : ''}`} />
         {!items.length && <p className="tt-muted">Sem dados neste nível. Use “Voltar” para retornar.</p>}
     </div>;
 }
@@ -203,35 +262,46 @@ export default function Analytics({ initialPage }) {
     const chartContextReady = !chartNav || (page?.context.type === chartNav.contextType
         && String(page?.context.id) === chartNav.contextId);
     const chartItems = !chartContextReady ? [] : !chartNav
-        ? (chartGroup === 'concepts' ? page?.concepts : page?.labels) || []
-        : chartNav.level === 'trees'
-            ? (page?.trees || []).filter(tree => tree.seconds > 0).map(tree => ({ id: tree.id, name: tree.name, seconds: tree.seconds, entryIds: tree.entryIds }))
+        ? chartGroup === 'concepts' ? page?.concepts || [] : (page?.labels || []).map(item => {
+            const groupName = item.concepts?.length ? item.concepts.join(' / ') : 'Sem conceito';
+            return { ...item, groupName };
+        }).sort((a, b) => a.groupName.localeCompare(b.groupName, 'pt-BR') || a.name.localeCompare(b.name, 'pt-BR'))
+        : chartNav.level === 'nodes' && !chartNav.treeId
+            ? (() => {
+                const trees = (page?.trees || []).filter(tree => tree.seconds > 0);
+                const startingNodes = trees.flatMap(tree => tree.nodes.filter(node =>
+                    node.name.localeCompare(page?.context.name || '', 'pt-BR', { sensitivity: 'base' }) === 0
+                    && !tree.nodes.some(parent => parent.children.includes(node.id))
+                ).map(node => ({ tree, node })));
+                const directChildren = startingNodes.flatMap(({ tree, node }) => node.children
+                    .map(id => tree.nodes.find(child => child.id === id))
+                    .filter(child => child && child.seconds > 0)
+                    .map(child => ({ ...child, id: `${tree.id}:${child.id}`, nodeId: String(child.id), treeId: String(tree.id) })));
+                if (directChildren.length) return directChildren;
+                return trees.flatMap(tree => tree.nodes.filter(node =>
+                    !tree.nodes.some(parent => parent.children.includes(node.id)) && node.seconds > 0
+                ).map(node => ({ ...node, id: `${tree.id}:${node.id}`, nodeId: String(node.id), treeId: String(tree.id) })));
+            })()
             : selectedTree
                 ? (chartNav.nodeId
                     ? (selectedNode?.children || []).map(id => selectedTree.nodes.find(node => node.id === id)).filter(Boolean)
                     : selectedTree.nodes.filter(node => !selectedTree.nodes.some(parent => parent.children.includes(node.id))))
                 : [];
-    const chartTitle = !chartNav
-        ? `Tempo por ${chartGroup === 'concepts' ? 'conceito' : 'etiqueta'}`
-        : chartNav.level === 'trees'
-            ? `Tempo por árvore · ${page?.context.name || ''}`
-            : `${chartNav.nodeId ? `Tempo em ${selectedNode?.name || ''}` : 'Tempo por ramificação'} · ${selectedTree?.name || ''}`;
-    const chartContextName = chartNav?.level === 'trees'
-        ? page?.context.name
-        : chartNav?.level === 'nodes'
-            ? `${selectedTree?.name || ''}${selectedNode ? ` › ${selectedNode.name}` : ''}`
-            : '';
+    const chartTitle = `Tempo por ${chartGroup === 'concepts' ? 'conceito' : 'etiqueta'}`;
+    const chartContextName = chartNav?.treeId
+        ? `${page?.context.name || ''}${selectedNode?.name && selectedNode.name !== page?.context.name ? ` › ${selectedNode.name}` : ''}`
+        : page?.context.name || '';
     const drillChart = item => {
         if (!chartNav) {
             const type = chartGroup === 'concepts' ? 'concept' : 'label';
             setContext({ type, id: String(item.id), nodeId: '' });
             setChartTrail([null]);
-            setChartNav({ level: 'trees', contextType: type, contextId: String(item.id), treeId: '' });
+            setChartNav({ level: 'nodes', contextType: type, contextId: String(item.id), treeId: '', nodeId: '' });
             setChartSessionIds(item.entryIds || []);
-        } else if (chartNav.level === 'trees') {
+        } else if (chartNav.level === 'nodes' && !chartNav.treeId) {
             setChartTrail(items => [...items, { nav: chartNav, sessionIds: chartSessionIds }]);
             setChartNav({ level: 'nodes', contextType: chartNav.contextType, contextId: chartNav.contextId,
-                treeId: String(item.id), nodeId: '' });
+                treeId: String(item.treeId), nodeId: String(item.nodeId) });
             setChartSessionIds(item.entryIds || []);
         } else {
             setChartTrail(items => [...items, { nav: chartNav, sessionIds: chartSessionIds }]);
@@ -265,7 +335,7 @@ export default function Analytics({ initialPage }) {
             </section>
             <div className="tt-analysis-grid">
                 <section className="tt-panel"><h2>Tempo e frequência</h2><div className="tt-analysis-timeline">{page.timeline.map(point => <button key={point.period} title={`${point.sessionCount} sessões · ${formatDuration(point.seconds)}`} onClick={() => setDetail({ type: 'bucket', ids: point.entryIds, title: point.period })}>
-                    <i style={{ height: `${Math.max(3, point.seconds / Math.max(1, ...page.timeline.map(x => x.seconds)) * 100)}%` }} /><span>{scale === 'year' ? point.period.slice(5) : point.period.slice(-2)}</span>
+                    <i style={{ height: `${Math.max(3, point.seconds / Math.max(1, ...page.timeline.map(x => x.seconds)) * 100)}%` }} /><span>{formatTimelineLabel(point.period, scale)}</span>
                 </button>)}</div><p className="tt-muted">Clique em um ponto para abrir as sessões do intervalo.</p></section>
                 <section className="tt-panel tt-analysis-context-chart">
                     <div className="tt-analysis-chart-heading"><h2>{chartTitle}</h2><div className="tt-inline-actions">
@@ -274,7 +344,7 @@ export default function Analytics({ initialPage }) {
                         {chartNav && <button className="btn" onClick={backChart}>‹ Voltar</button>}
                     </div></div>
                     {chartNav && chartContextName && <p className="tt-analysis-breadcrumb">Visão geral › {chartContextName}</p>}
-                    <DrilldownBarChart items={chartItems} title={chartTitle} onSelect={drillChart} onBack={backChart} />
+                    <DrilldownBarChart items={chartItems} title={chartTitle} onSelect={drillChart} onBack={backChart} interactive={chartGroup === 'concepts'} />
                 </section>
             </div>
             <section className="tt-panel"><div className="tt-analysis-title-row"><h2>Métricas</h2><label>Selecionar medidas<select className="form-control" multiple value={metricIds} onChange={e => setMetricIds([...e.target.selectedOptions].map(o => o.value))}>{page.metricOptions.map(item => <option key={item.id} value={item.id}>{item.name} ({item.unit})</option>)}</select></label></div>

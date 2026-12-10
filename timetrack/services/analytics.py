@@ -219,6 +219,10 @@ class AnalyticsService:
 
         tree_label_ids = set().union(*tree_nodes.values()) if tree_nodes else set()
         labels_by_id = {item.pk: item for item in Label.objects.filter(pk__in=set(label_totals) | tree_label_ids)}
+        concept_names_by_label = defaultdict(list)
+        for concept in concepts:
+            for label_id in concept_label_ids[concept.pk]:
+                concept_names_by_label[label_id].append(concept.name)
         trees_data = []
         for tree in trees:
             if selected_tree and selected_tree.pk != tree.pk:
@@ -311,7 +315,8 @@ class AnalyticsService:
                           'entryIds': sorted(set(entry_ids_by_concept[item.pk]))}
                          for item in concepts if item.pk in concept_totals],
             'labels': [{'id': label_id, 'name': label.name, 'seconds': seconds,
-                        'entryIds': sorted(set(entry_ids_by_label[label_id]))}
+                        'entryIds': sorted(set(entry_ids_by_label[label_id])),
+                        'concepts': sorted(concept_names_by_label[label_id], key=str.casefold)}
                        for label_id, seconds in label_totals.items() if (label := labels_by_id.get(label_id))],
             'trees': trees_data, 'metrics': metric_series,
             'contextOptions': {
