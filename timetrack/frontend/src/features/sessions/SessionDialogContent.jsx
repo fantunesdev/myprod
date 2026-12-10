@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import ConfirmDeleteDialog from '../shared/ConfirmDeleteDialog.jsx';
 
 function getClassification(selectedLabelIds, selectedConceptIds, data) {
@@ -179,7 +179,10 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
     const notesRef = useRef(null);
     const [metricValues, setMetricValues] = useState(Object.fromEntries((data.metrics || []).map(metric => [String(metric.id), metric.value || ''])));
     const [labels, setLabels] = useState(data.labels);
+    const [labelResults, setLabelResults] = useState([]);
     const [labelFilter, setLabelFilter] = useState('');
+    const [labelSearchBusy, setLabelSearchBusy] = useState(false);
+    const [labelSearchError, setLabelSearchError] = useState('');
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
     const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
@@ -198,10 +201,48 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
     const activeMetrics = (data.metrics || []).filter(metric => metric.previouslyMeasured
         || metric.label_ids.some(id => activeLabelIds.has(String(id)))
         || metric.concept_ids.some(id => activeConceptIds.has(String(id))));
-    const visibleLabelIds = new Set(labels
-        .filter(label => label.name.toLocaleLowerCase('pt-BR').includes(labelFilter.trim().toLocaleLowerCase('pt-BR')))
-        .map(label => String(label.id)));
     const csrfToken = document.querySelector('#timetrack-csrf-form [name="csrfmiddlewaretoken"]')?.value;
+
+    useEffect(() => {
+        const query = labelFilter.trim();
+        if (query.length < 2) {
+            setLabelResults([]);
+            setLabelSearchBusy(false);
+            setLabelSearchError('');
+            return undefined;
+        }
+        setLabelResults([]);
+        const controller = new AbortController();
+        const timeout = window.setTimeout(async () => {
+            setLabelSearchBusy(true);
+            setLabelSearchError('');
+            try {
+                const url = new URL(data.labelSearchUrl || '/timetrack/etiquetas/buscar/', window.location.origin);
+                url.searchParams.set('q', query);
+                const response = await fetch(url, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Não foi possível buscar etiquetas.');
+                setLabelResults(result.results || []);
+                setLabels(current => {
+                    const byId = new Map(current.map(label => [String(label.id), label]));
+                    (result.results || []).forEach(label => byId.set(String(label.id), label));
+                    return [...byId.values()];
+                });
+            } catch (error) {
+                if (error.name !== 'AbortError') setLabelSearchError(error.message || 'Não foi possível buscar etiquetas.');
+            } finally {
+                if (!controller.signal.aborted) setLabelSearchBusy(false);
+            }
+        }, 200);
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [data.labelSearchUrl, labelFilter]);
 
     const update = (field, value) => setValues(current => ({ ...current, [field]: value }));
     const toggleChoice = (field, rawId) => {
@@ -255,7 +296,9 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
         setSaving(false);
     };
 
-    const filteredLabels = labels.filter(label => label.name.toLocaleLowerCase('pt-BR').includes(labelFilter.trim().toLocaleLowerCase('pt-BR')));
+    const selectedLabels = [...selectedLabelIds]
+        .map(id => labels.find(label => String(label.id) === id))
+        .filter(Boolean);
 
     return (
         <>
@@ -296,23 +339,32 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
                     <div className="tt-field tt-field-labels tt-label-field">
                         <label>Etiquetas</label>
                         <div className="tt-label-picker">
-                            <input className="form-control" type="search" placeholder="Filtrar etiquetas..." aria-label="Filtrar etiquetas" value={labelFilter} onChange={event => setLabelFilter(event.target.value)} />
-                            {[...selectedLabelIds].filter(id => !visibleLabelIds.has(id)).map(id => <input type="hidden" name="labels" value={id} key={`selected-${id}`} />)}
-                            <ul id="id_labels">
-                                {filteredLabels.map(label => {
+                            <input className="form-control" type="search" placeholder="Digite 2 ou mais caracteres para buscar..." aria-label="Buscar etiquetas" value={labelFilter} onChange={event => setLabelFilter(event.target.value)} />
+                            {selectedLabels.length > 0 && <ul className="tt-selected-labels" aria-label="Etiquetas selecionadas">
+                                {selectedLabels.map(label => <li key={`selected-${label.id}`}>
+                                    <input type="hidden" name="labels" value={label.id} />
+                                    <span>{label.name}</span>
+                                    <button type="button" aria-label={`Remover etiqueta ${label.name}`} onClick={() => toggleChoice('labels', label.id)}>×</button>
+                                </li>)}
+                            </ul>}
+                            {labelFilter.trim().length >= 2 && <ul id="id_labels" aria-live="polite">
+                                {labelResults.map(label => {
                                     const id = String(label.id);
                                     const isDerived = classification.derivedLabelIds.has(id) && !selectedLabelIds.has(id);
                                     return (
                                         <li key={id}>
                                             <label className={`${selectedLabelIds.has(id) ? 'tt-label-choice-selected' : ''}${isDerived ? ' tt-label-choice-derived' : ''}`}>
-                                                <input type="checkbox" name="labels" value={id} checked={selectedLabelIds.has(id)} onChange={() => toggleChoice('labels', id)} />
+                                                <input type="checkbox" value={id} checked={selectedLabelIds.has(id)} onChange={() => toggleChoice('labels', id)} />
                                                 {label.name}
                                             </label>
                                         </li>
                                     );
                                 })}
-                            </ul>
-                            {!filteredLabels.length && <p className="tt-label-filter-empty">Nenhuma etiqueta encontrada.</p>}
+                            </ul>}
+                            {labelFilter.trim().length < 2 && <p className="tt-label-filter-empty">Digite pelo menos 2 caracteres para buscar. As etiquetas selecionadas ficam acima.</p>}
+                            {labelSearchBusy && <p className="tt-label-filter-empty" role="status">Buscando etiquetas…</p>}
+                            {!labelSearchBusy && labelFilter.trim().length >= 2 && !labelSearchError && labelResults.length === 0 && <p className="tt-label-filter-empty">Nenhuma etiqueta encontrada.</p>}
+                            {labelSearchError && <p className="tt-errors" role="alert">{labelSearchError}</p>}
                         </div>
                         <button className="btn tt-add-label" type="button" onClick={() => { setNewLabelError(''); setNewLabelOpen(open => !open); }}>+ Nova etiqueta</button>
                         {newLabelOpen && (

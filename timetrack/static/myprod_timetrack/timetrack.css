@@ -112,6 +112,10 @@
 .tt-label-picker #id_labels label:focus-within, .tt-label-picker #id_concepts label:focus-within { outline: 2px solid #bd6a6a; outline-offset: 2px; }
 .tt-label-picker #id_labels label input[type="checkbox"], .tt-label-picker #id_concepts label input[type="checkbox"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .tt-label-picker #id_labels label.tt-label-choice-selected, .tt-label-picker #id_labels label.tt-label-choice-derived, .tt-label-picker #id_concepts label.tt-label-choice-selected, .tt-label-picker #id_concepts label.tt-label-choice-derived { border-color: #713939; background: #3b1616; color: #e2b3b3; }
+.tt-selected-labels { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 0; list-style: none; }
+.tt-selected-labels li { display: inline-flex; align-items: center; gap: 7px; min-height: 31px; padding: 3px 5px 3px 10px; border: 1px solid #713939; border-radius: 999px; background: #3b1616; color: #e2b3b3; font-size: .8rem; font-weight: 650; }
+.tt-selected-labels button { width: 23px; height: 23px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.tt-selected-labels button:hover, .tt-selected-labels button:focus-visible { background: #713939; outline: none; }
 .tt-tree-explanation { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid #303030; border-radius: 4px; background: #101010; }
 .tt-tree-explanation h4 { margin: 0 0 8px; color: #ccc; font-size: .95rem; }
 .tt-tree-explanation p { margin: 0; color: var(--tt-muted); font-size: .88rem; }

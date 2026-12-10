@@ -23,6 +23,21 @@ class QuickLabelCreateView(LoginRequiredMixin, View):
         return JsonResponse({'id': label.pk, 'name': label.name}, status=201)
 
 
+class LabelSearchView(LoginRequiredMixin, View):
+    login_url = '/login/'
+
+    def get(self, request):
+        query = request.GET.get('q', '').strip()
+        if len(query) < 2:
+            return JsonResponse({'results': []})
+        labels = LabelService.get_queryset(request.user).filter(
+            name__icontains=query,
+        ).order_by('name', 'id')[:20]
+        return JsonResponse({
+            'results': [{'id': label.pk, 'name': label.name} for label in labels],
+        })
+
+
 class LabelView(TimeTrackModelFormView):
     model = Label
     service = LabelService

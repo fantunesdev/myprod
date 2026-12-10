@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
-from timetrack.formatting import format_duration
+from timetrack.formatting import format_duration, notes_for_display
 from timetrack.models import TimeEntry
 from timetrack.services import ClassificationService, RecordService, TimeEntryService
 
@@ -102,7 +102,7 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
                     'id': row['entry'].pk,
                     'occurredOn': row['entry'].occurred_on.isoformat(),
                     'description': row['entry'].description,
-                    'notes': row['entry'].notes,
+                    'notes': notes_for_display(row['entry'].notes),
                     'status': row['entry'].status,
                     'durationSeconds': row['duration_seconds'],
                     'durationLabel': row['duration_label'],

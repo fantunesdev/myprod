@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
-from timetrack.formatting import format_duration
+from timetrack.formatting import format_duration, notes_for_display
 from timetrack.forms import TimeEntryForm
 from timetrack.models import ConceptLabel, LabelTreeRelation, Metric, MetricMeasurement, TimeEntry
 from timetrack.services import TimeEntryService
@@ -56,12 +56,16 @@ def session_form_payload(form, form_action, *, title, submit_label, can_start_ti
         'submitLabel': submit_label,
         'formAction': form_action,
         'quickLabelUrl': reverse('timetrack:label_quick_create'),
+        'labelSearchUrl': reverse('timetrack:label_search'),
         'canStartTimer': can_start_timer,
         'deleteUrl': delete_url,
         'sourceDescription': source.description if source else None,
         'includeDuration': 'duration_minutes' in form.fields,
         'values': values,
-        'labels': [{'id': label.pk, 'name': label.name} for label in form.fields['labels'].queryset],
+        'labels': [
+            {'id': label.pk, 'name': label.name}
+            for label in form.fields['labels'].queryset.filter(pk__in=values['labels'])
+        ],
         'concepts': [{'id': concept.pk, 'name': concept.name} for concept in form.fields['concepts'].queryset],
         'metrics': metric_form_context(form),
         **classification_context(form.user),
@@ -93,7 +97,7 @@ def session_detail_payload(entry):
     return {
         'kind': 'session-detail',
         'description': entry.description,
-        'notes': entry.notes,
+        'notes': notes_for_display(entry.notes),
         'occurredOn': entry.occurred_on.isoformat(),
         'duration': format_duration(entry.current_duration_seconds()),
         'status': status_labels[entry.status],
@@ -131,6 +135,7 @@ class SessionModalDetailView(LoginRequiredMixin, View):
             return JsonResponse(session_detail_payload(entry))
         return render(request, 'timetrack/sessions/modal_detail.html', {
             'entry': entry,
+            'notes_display': notes_for_display(entry.notes),
             'duration_label': format_duration(entry.current_duration_seconds()),
             'effective_labels': ClassificationService.effective_labels(entry),
             'effective_concepts': ClassificationService.effective_concepts(entry),
