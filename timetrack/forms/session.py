@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -56,7 +56,9 @@ class TimeEntryForm(BaseForm):
         if not include_duration:
             self.fields.pop('duration_minutes')
         elif self.instance and self.instance.pk and not self.is_bound:
-            self.initial['duration_minutes'] = Decimal(self.instance.duration_seconds) / Decimal(60)
+            self.initial['duration_minutes'] = (Decimal(self.instance.duration_seconds) / Decimal(60)).quantize(
+                Decimal('0.001'), rounding=ROUND_HALF_UP,
+            )
         if 'duration_minutes' in self.fields:
             self.fields['duration_minutes'].required = not timer_mode
 

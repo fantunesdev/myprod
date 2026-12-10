@@ -106,13 +106,12 @@
 .tt-label-field > ul li label { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; }
 .tt-label-picker { display: grid; gap: 10px; }
 .tt-label-picker > .form-control { max-width: 440px; }
-.tt-label-picker [id="id_labels"] { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 0; list-style: none; }
-.tt-label-picker [id="id_labels"] > div, .tt-label-picker [id="id_labels"] > li { margin: 0; }
-.tt-label-picker [id="id_labels"] label { display: inline-flex; align-items: center; min-height: 31px; padding: 4px 10px; margin: 0; border: 1px solid #303030; border-radius: 999px; background: #080808; color: #ccc; font-size: .8rem; font-weight: 650; cursor: pointer; transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
-.tt-label-picker [id="id_labels"] label:focus-within { outline: 2px solid #bd6a6a; outline-offset: 2px; }
-.tt-label-picker [id="id_labels"] label input[type="checkbox"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.tt-label-picker [id="id_labels"] label.tt-label-choice-selected { border-color: #713939; background: #3b1616; color: #e2b3b3; }
-.tt-label-picker [id="id_labels"] label.tt-label-choice-derived { border-color: #713939; background: #3b1616; color: #e2b3b3; }
+.tt-label-picker #id_labels, .tt-label-picker #id_concepts { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 0; list-style: none; }
+.tt-label-picker #id_labels > div, .tt-label-picker #id_labels > li, .tt-label-picker #id_concepts > li { margin: 0; }
+.tt-label-picker #id_labels label, .tt-label-picker #id_concepts label { display: inline-flex; align-items: center; min-height: 31px; padding: 4px 10px; margin: 0; border: 1px solid #303030; border-radius: 999px; background: #080808; color: #ccc; font-size: .8rem; font-weight: 650; cursor: pointer; transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
+.tt-label-picker #id_labels label:focus-within, .tt-label-picker #id_concepts label:focus-within { outline: 2px solid #bd6a6a; outline-offset: 2px; }
+.tt-label-picker #id_labels label input[type="checkbox"], .tt-label-picker #id_concepts label input[type="checkbox"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.tt-label-picker #id_labels label.tt-label-choice-selected, .tt-label-picker #id_labels label.tt-label-choice-derived, .tt-label-picker #id_concepts label.tt-label-choice-selected, .tt-label-picker #id_concepts label.tt-label-choice-derived { border-color: #713939; background: #3b1616; color: #e2b3b3; }
 .tt-tree-explanation { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid #303030; border-radius: 4px; background: #101010; }
 .tt-tree-explanation h4 { margin: 0 0 8px; color: #ccc; font-size: .95rem; }
 .tt-tree-explanation p { margin: 0; color: var(--tt-muted); font-size: .88rem; }
@@ -158,6 +157,14 @@
 .tt-action-content .tt-modal-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
 .tt-action-content .tt-field-labels, .tt-action-content .tt-modal-form .tt-form-actions { grid-column: 1 / -1; }
 .tt-action-content .tt-field-notes textarea.form-control { min-height: 78px; }
+.tt-field-notes > label { margin-bottom:5px; }
+.tt-notes-toolbar { display:flex; flex-wrap:wrap; gap:9px; margin:0 0 -5px; }
+.tt-notes-toolbar .btn { min-width:27px; min-height:25px; padding:2px 6px; color:#c5c5c5; background:#242424; border:1px solid #3d3d3d; border-radius:3px; font-size:11px; }
+.tt-notes-toolbar .btn:hover { color:#fff; background:#383838; border-color:#505050; }
+.tt-session-notes p { margin:0 0 8px; }
+.tt-session-notes p:last-child, .tt-session-notes ul:last-child, .tt-session-notes ol:last-child { margin-bottom:0; }
+.tt-session-notes ul, .tt-session-notes ol { margin:0 0 8px; padding-left:22px; }
+.tt-session-notes code { padding:1px 4px; border-radius:3px; background:rgba(255,255,255,.08); }
 .tt-dialog-close { padding: 0 4px; color: #aaa; background: transparent; border: 0; font-size: 25px; cursor: pointer; }
 .tt-dialog-form > label { font-weight: 700; }
 .tt-confirm-delete-dialog { width: min(460px, calc(100vw - 28px)); }

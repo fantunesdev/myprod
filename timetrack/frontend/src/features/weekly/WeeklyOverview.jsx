@@ -197,6 +197,7 @@ export default function WeeklyOverview({ initialPage }) {
     const requestController = useRef(null);
     const dialogController = useRef(null);
     const dialogElement = useRef(null);
+    const dialogBackdropPointer = useRef(false);
     const csrfToken = document.querySelector('#timetrack-csrf-form [name="csrfmiddlewaretoken"]')?.value;
 
     const navigate = useCallback(async (url, { pushHistory = true } = {}) => {
@@ -612,7 +613,12 @@ export default function WeeklyOverview({ initialPage }) {
                 aria-labelledby="timetrack-dialog-title"
                 onCancel={event => { event.preventDefault(); closeDialog(); }}
                 onClose={() => { if (dialog) closeDialog(); }}
-                onClick={event => { if (event.target === event.currentTarget) closeDialog(); }}
+                onPointerDown={event => { dialogBackdropPointer.current = event.target === event.currentTarget; }}
+                onClick={event => {
+                    const clickedBackdrop = event.target === event.currentTarget && dialogBackdropPointer.current;
+                    dialogBackdropPointer.current = false;
+                    if (clickedBackdrop) closeDialog();
+                }}
             >
                 <div className="tt-dialog-heading">
                     <h2 id="timetrack-dialog-title">{dialog?.data?.title || dialog?.title || 'Timetrack'}</h2>

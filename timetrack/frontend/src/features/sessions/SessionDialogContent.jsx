@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import ConfirmDeleteDialog from '../shared/ConfirmDeleteDialog.jsx';
 
 function getClassification(selectedLabelIds, selectedConceptIds, data) {
@@ -66,6 +66,96 @@ function FieldErrors({ errors, name }) {
     return errors?.[name]?.length ? <div className="tt-errors">{errors[name].join(' ')}</div> : null;
 }
 
+function renderInlineNotes(text, keyPrefix) {
+    return String(text).split(/(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
+        const key = `${keyPrefix}-${index}`;
+        const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/i);
+        if (link) return <a key={key} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>;
+        if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>;
+        if (part.startsWith('*') && part.endsWith('*')) return <em key={key}>{part.slice(1, -1)}</em>;
+        if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>;
+        return <Fragment key={key}>{part}</Fragment>;
+    });
+}
+
+function renderNotes(text) {
+    const lines = String(text).split('\n');
+    const blocks = [];
+    let index = 0;
+    while (index < lines.length) {
+        if (!lines[index].trim()) { index += 1; continue; }
+        const numbered = /^\s*\d+\.\s+/.test(lines[index]);
+        if (/^\s*[-*]\s+/.test(lines[index]) || numbered) {
+            const items = [];
+            const markerPattern = numbered ? /^\s*\d+\.\s+/ : /^\s*[-*]\s+/;
+            while (index < lines.length && markerPattern.test(lines[index])) {
+                items.push(<li key={`note-list-${index}`}>{renderInlineNotes(lines[index].replace(markerPattern, ''), `note-list-${index}`)}</li>);
+                index += 1;
+            }
+            const List = numbered ? 'ol' : 'ul';
+            blocks.push(<List key={`note-block-${blocks.length}`}>{items}</List>);
+            continue;
+        }
+        const paragraph = [];
+        while (index < lines.length && lines[index].trim() && !/^\s*[-*]\s+/.test(lines[index]) && !/^\s*\d+\.\s+/.test(lines[index])) {
+            paragraph.push(lines[index]);
+            index += 1;
+        }
+        blocks.push(<p key={`note-block-${blocks.length}`}>{paragraph.map((line, lineIndex) => <Fragment key={lineIndex}>{lineIndex > 0 && <br />}{renderInlineNotes(line, `note-${blocks.length}-${lineIndex}`)}</Fragment>)}</p>);
+    }
+    return blocks;
+}
+
+function formatSelectedText(textarea, current, update, before, after = '') {
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selection = current.slice(start, end);
+    const replacement = `${before}${selection || 'texto'}${after}`;
+    const next = `${current.slice(0, start)}${replacement}${current.slice(end)}`;
+    update('notes', next);
+    requestAnimationFrame(() => {
+        textarea.focus();
+        const selectionStart = start + before.length;
+        textarea.setSelectionRange(selection ? selectionStart : selectionStart, selection ? selectionStart + selection.length : selectionStart + 5);
+    });
+}
+
+function formatList(textarea, current, update, numbered = false) {
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const lineStart = current.lastIndexOf('\n', start - 1) + 1;
+    const nextLine = current.indexOf('\n', end);
+    const lineEnd = nextLine === -1 ? current.length : nextLine;
+    const selected = current.slice(lineStart, lineEnd);
+    const replacement = selected.split('\n').map(line => /^\s*(?:[-*]|\d+\.)\s+/.test(line) ? line : `${numbered ? '1.' : '-'} ${line}`).join('\n');
+    const next = `${current.slice(0, lineStart)}${replacement}${current.slice(lineEnd)}`;
+    update('notes', next);
+    requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(lineStart, lineStart + replacement.length);
+    });
+}
+
+function insertNoteLink(textarea, current, update) {
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = current.slice(start, end) || 'texto do link';
+    let url = window.prompt('Endereço do link (URL):', 'https://');
+    if (!url) return;
+    url = url.trim();
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    const replacement = `[${selectedText}](${url})`;
+    update('notes', `${current.slice(0, start)}${replacement}${current.slice(end)}`);
+    requestAnimationFrame(() => {
+        textarea.focus();
+        const urlStart = start + selectedText.length + 3;
+        textarea.setSelectionRange(urlStart, urlStart + url.length);
+    });
+}
+
 export function SessionDetailContent({ data }) {
     const date = new Date(`${data.occurredOn}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
     return (
@@ -75,7 +165,7 @@ export function SessionDetailContent({ data }) {
                 <div><dt>Situação</dt><dd>{data.status}</dd></div>
                 <div><dt>Tempo</dt><dd>{data.duration}</dd></div>
                 <div className="tt-session-detail-wide"><dt>Descrição</dt><dd>{data.description}</dd></div>
-                {data.notes && <div className="tt-session-detail-wide"><dt>Anotações</dt><dd>{data.notes}</dd></div>}
+                {data.notes && <div className="tt-session-detail-wide"><dt>Anotações</dt><dd className="tt-session-notes">{renderNotes(data.notes)}</dd></div>}
                 <div className="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{data.labels.length ? data.labels.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
                 <div className="tt-session-detail-wide"><dt>Conceitos</dt><dd>{data.concepts.length ? data.concepts.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
                 {data.measurements?.length > 0 && <div className="tt-session-detail-wide"><dt>Medições</dt><dd>{data.measurements.map(item => <span className="tt-label" key={item.id}>{item.metric}: {item.value} {item.unit} ({new Date(`${item.measuredOn}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })})</span>)}</dd></div>}
@@ -86,6 +176,7 @@ export function SessionDetailContent({ data }) {
 
 export default function SessionFormContent({ data, onSubmit, onDelete }) {
     const [values, setValues] = useState(data.values);
+    const notesRef = useRef(null);
     const [metricValues, setMetricValues] = useState(Object.fromEntries((data.metrics || []).map(metric => [String(metric.id), metric.value || ''])));
     const [labels, setLabels] = useState(data.labels);
     const [labelFilter, setLabelFilter] = useState('');
@@ -179,7 +270,14 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
                     </div>
                     <div className="tt-field tt-field-notes">
                         <label htmlFor="session-notes">Anotações</label>
-                        <textarea id="session-notes" className="form-control" name="notes" rows="4" value={values.notes} onChange={event => update('notes', event.target.value)} />
+                        <div className="tt-notes-toolbar" role="toolbar" aria-label="Formatação das anotações">
+                            <button type="button" className="btn" aria-label="Negrito" title="Negrito" onClick={() => formatSelectedText(notesRef.current, values.notes, update, '**', '**')}><strong>B</strong></button>
+                            <button type="button" className="btn" aria-label="Itálico" title="Itálico" onClick={() => formatSelectedText(notesRef.current, values.notes, update, '*', '*')}><em>I</em></button>
+                            <button type="button" className="btn" aria-label="Lista com marcadores" title="Lista com marcadores" onClick={() => formatList(notesRef.current, values.notes, update)}>• Lista</button>
+                            <button type="button" className="btn" aria-label="Lista numerada" title="Lista numerada" onClick={() => formatList(notesRef.current, values.notes, update, true)}>1. Lista</button>
+                            <button type="button" className="btn" aria-label="Inserir link" title="Inserir link" onClick={() => insertNoteLink(notesRef.current, values.notes, update)}>🔗 Link</button>
+                        </div>
+                        <textarea ref={notesRef} id="session-notes" className="form-control" name="notes" rows="4" value={values.notes} onChange={event => update('notes', event.target.value)} />
                         <FieldErrors errors={errors} name="notes" />
                     </div>
                     <div className="tt-field tt-field-occurred_on">
@@ -230,13 +328,14 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
                     </div>
                     <div className="tt-field tt-field-concepts tt-label-field">
                         <label>Conceitos</label>
+                        <div className="tt-label-picker">
                         <ul id="id_concepts">
                             {data.concepts.map(concept => {
                                 const id = String(concept.id);
                                 const isDerived = classification.derivedConcepts.has(id) && !selectedConceptIds.has(id);
                                 return (
-                                    <li key={id} hidden={isDerived}>
-                                        <label className={selectedConceptIds.has(id) ? 'tt-label-choice-selected' : ''}>
+                                    <li key={id}>
+                                        <label className={`${selectedConceptIds.has(id) ? 'tt-label-choice-selected' : ''}${isDerived ? ' tt-label-choice-derived' : ''}`}>
                                             <input type="checkbox" name="concepts" value={id} checked={selectedConceptIds.has(id)} onChange={() => toggleChoice('concepts', id)} />
                                             {concept.name}
                                         </label>
@@ -244,8 +343,8 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
                                 );
                             })}
                         </ul>
+                        </div>
                         <small>Conceitos escolhidos diretamente. Etiquetas relacionadas também podem associar conceitos automaticamente.</small>
-                        {classification.derivedConcepts.size > 0 && <p className="tt-muted">Conceitos associados pelas etiquetas: {[...classification.derivedConcepts.values()].join(', ')}</p>}
                         <FieldErrors errors={errors} name="concepts" />
                     </div>
                     {activeMetrics.length > 0 && <section className="tt-field tt-metrics-field">
