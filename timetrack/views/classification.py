@@ -48,6 +48,7 @@ def classification_page(request, section, tree_id=None):
     labels = list(LabelService.get_queryset(request.user))
     navigation_urls = {
         'labels': reverse('timetrack:label_list'),
+        'labelActivities': reverse('timetrack:label_activities_page'),
         'concepts': reverse('timetrack:concept_list'),
         'metrics': reverse('timetrack:classification_api') + '?section=metrics',
         'trees': reverse('timetrack:tree_list'),

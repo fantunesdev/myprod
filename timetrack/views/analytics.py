@@ -29,6 +29,7 @@ class AnalyticsPageView(LoginRequiredMixin, View):
         return render(request, 'timetrack/analytics/page.html', {
             'page_data': {'kind': 'analytics', 'apiUrl': reverse('timetrack:analytics_api'),
                           'weekUrl': reverse('timetrack:week_current'), 'scale': scale,
+                          'labelActivitiesUrl': reverse('timetrack:label_activities_page'),
                           'date': anchor.isoformat(), 'contextType': context_type,
                           'contextId': request.GET.get('context_id', ''),
                           'nodeId': request.GET.get('node_id', ''),

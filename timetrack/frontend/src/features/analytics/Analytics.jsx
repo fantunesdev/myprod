@@ -311,7 +311,7 @@ export default function Analytics({ initialPage }) {
     };
 
     return <main className="tt-page tt-analysis-page">
-        <nav className="tt-analysis-nav"><a className="btn" href={initialPage.weekUrl}>Visão semanal</a><span>Análises</span></nav>
+        <nav className="tt-analysis-nav"><a className="btn" href={initialPage.weekUrl}>Visão semanal</a><span>Análises</span><a className="btn" href={initialPage.labelActivitiesUrl}>Atividades por etiqueta</a></nav>
         <div className="tt-heading"><div><p className="tt-eyebrow">TIMETRACK</p><h1>Análises</h1><p>Explore tempo, evolução e registros por período ou contexto.</p></div></div>
         <section className="tt-analysis-controls">
             <label>Escala<select className="form-control" value={scale} onChange={e => changeScale(e.target.value)}><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select></label>

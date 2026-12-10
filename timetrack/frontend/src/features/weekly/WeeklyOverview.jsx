@@ -475,6 +475,7 @@ export default function WeeklyOverview({ initialPage }) {
                 </div>
                 <div className="tt-actions">
                     <a className="btn" href={page.urls.analytics}>Análises</a>
+                    <a className="btn" href={page.urls.labelActivities}>Atividades por etiqueta</a>
                     <button className="btn tt-classification-open" type="button" onClick={() => navigate(page.urls.labels)}>
                         <i className="fa-solid fa-tags" aria-hidden="true" /> Classificação
                     </button>

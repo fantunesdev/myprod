@@ -137,6 +137,7 @@ class WeeklyOverviewView(LoginRequiredMixin, View):
                 'concepts': reverse('timetrack:concept_list'),
                 'trees': reverse('timetrack:tree_list'),
                 'labels': reverse('timetrack:label_list'),
+                'labelActivities': reverse('timetrack:label_activities_page'),
                 'quickSession': reverse('timetrack:session_quick_create'),
                 'newRecord': reverse('timetrack:record_modal_create'),
                 'classificationApi': reverse('timetrack:classification_api'),
