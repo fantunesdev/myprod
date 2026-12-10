@@ -54,7 +54,6 @@ INSTALLED_APPS = [
     'login',
     'api',
     'rest_framework',
-    'ckeditor',
     'common.apps.CommonConfig',
     'boards',
     'timetrack',
@@ -177,9 +176,3 @@ REST_FRAMEWORK = {
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
-
-CKEDITOR_CONFIGS = {
-    'default': {
-         "removePlugins": "exportpdf",
-    }
-}

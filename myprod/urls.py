@@ -39,7 +39,7 @@ urlpatterns = [
     path('relatorios/', include('atividades.urls.relatorio_urls')),
     path('quadros/', include('boards.urls')),
     path('timetrack/', include('timetrack.urls')),
-    path('tempo/', include('timetrack.urls')),
+    path('tempo/', include('timetrack.urls', namespace='tempo')),
 
     path('usuarios/', include('login.urls')),
     path('login/', logar_usuario, name='logar_usuario'),

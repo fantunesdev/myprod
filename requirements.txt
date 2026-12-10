@@ -20,7 +20,6 @@ social-auth-core
 sqlparse
 urllib3
 openpyxl
-django-ckeditor
 djangorestframework
 djangorestframework-simplejwt
 python-dotenv
