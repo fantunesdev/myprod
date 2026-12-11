@@ -4,6 +4,7 @@ import RecordFormContent, { RecordDetailContent } from '../records/RecordDialogC
 import SessionFormContent, { SessionDetailContent } from '../sessions/SessionDialogContent.jsx';
 import TimerPanel from '../timer/TimerPanel.jsx';
 import Classification from '../classification/Classification.jsx';
+import { conceptsWithoutDuplicateLabels } from '../shared/classificationDisplay.js';
 
 function parseDate(value) {
     return new Date(`${value}T00:00:00Z`);
@@ -132,6 +133,7 @@ function SessionRow({ entry, liveSeconds, timerActionPending, onOpenDialog, onTi
     const date = formatSessionDate(entry.occurredOn);
     const durationSeconds = liveSeconds ?? entry.durationSeconds;
     const statusLabels = { running: 'Em andamento', paused: 'Pausada', completed: 'Concluída' };
+    const visibleConcepts = conceptsWithoutDuplicateLabels(entry.labels, entry.concepts);
 
     return (
         <tr
@@ -150,7 +152,7 @@ function SessionRow({ entry, liveSeconds, timerActionPending, onOpenDialog, onTi
             </td>
             <td>
                 {entry.labels.map(label => <span className="tt-label" key={`label-${label.id}`}>{label.name}</span>)}
-                {entry.concepts.map(concept => <span className="tt-label" key={`concept-${concept.id}`}>{concept.name}</span>)}
+                {visibleConcepts.map(concept => <span className="tt-label" key={`concept-${concept.id}`}>{concept.name}</span>)}
                 {!entry.labels.length && !entry.concepts.length && <span className="tt-muted">—</span>}
             </td>
             <td><span className={`tt-status tt-status-${entry.status}`}>{statusLabels[entry.status]}</span></td>

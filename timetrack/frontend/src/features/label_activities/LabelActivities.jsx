@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SessionFormContent, { SessionDetailContent } from '../sessions/SessionDialogContent.jsx';
+import { conceptsWithoutDuplicateLabels } from '../shared/classificationDisplay.js';
 
 const formatDuration = seconds => {
     const minutes = Math.floor(Math.max(0, seconds) / 60);
@@ -178,7 +179,7 @@ export default function LabelActivities({ initialPage }) {
                     {data.entries.length ? <div className="tt-label-activity-list">{data.entries.map(entry => <article className="tt-label-activity-row" key={entry.id}>
                         <div className="tt-label-activity-main"><time dateTime={entry.occurredOn}>{formatDate(entry.occurredOn)}</time><strong>{entry.description}</strong>
                             {entry.notes && <p>{truncate(entry.notes)}</p>}
-                            <div className="tt-label-activity-tags">{entry.labels.map(label => <span className={`tt-label${label.id === data.selectedLabel.id ? ' is-current' : ''}`} key={label.id}>{label.name}</span>)}{entry.concepts.map(concept => <span className="tt-label tt-concept-tag" key={`concept-${concept.id}`}>{concept.name}</span>)}</div>
+                            <div className="tt-label-activity-tags">{entry.labels.map(label => <span className={`tt-label${label.id === data.selectedLabel.id ? ' is-current' : ''}`} key={label.id}>{label.name}</span>)}{conceptsWithoutDuplicateLabels(entry.labels, entry.concepts).map(concept => <span className="tt-label tt-concept-tag" key={`concept-${concept.id}`}>{concept.name}</span>)}</div>
                         </div>
                         <div className="tt-label-activity-meta"><span>{entry.durationLabel}</span>
                             <button className="tt-icon-action" type="button" onClick={() => openDialog(entry, 'session-detail')} aria-label={`Ver ${entry.description}`} title="Ver sessão"><i className="fa-solid fa-file-lines" aria-hidden="true" /></button>

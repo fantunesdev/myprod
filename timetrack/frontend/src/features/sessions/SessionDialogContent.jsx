@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import ConfirmDeleteDialog from '../shared/ConfirmDeleteDialog.jsx';
+import { conceptsWithoutDuplicateLabels } from '../shared/classificationDisplay.js';
 
 function getClassification(selectedLabelIds, selectedConceptIds, data) {
     const graphs = new Map();
@@ -175,6 +176,7 @@ function insertNoteLink(textarea, current, update) {
 
 export function SessionDetailContent({ data }) {
     const date = new Date(`${data.occurredOn}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+    const visibleConcepts = conceptsWithoutDuplicateLabels(data.labels, data.concepts);
     return (
         <div className="box-body">
             <dl className="tt-session-details">
@@ -185,7 +187,7 @@ export function SessionDetailContent({ data }) {
                 <div><dt>Tempo</dt><dd>{data.duration}</dd></div>
                 {data.notes && <div className="tt-session-detail-wide"><dt>Detalhamento</dt><dd className="tt-session-notes">{renderNotes(data.notes)}</dd></div>}
                 <div className="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{data.labels.length ? data.labels.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
-                <div className="tt-session-detail-wide"><dt>Conceitos</dt><dd>{data.concepts.length ? data.concepts.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
+                {visibleConcepts.length > 0 && <div className="tt-session-detail-wide"><dt>Conceitos</dt><dd>{visibleConcepts.map(item => <span className="tt-label" key={item.id}>{item.name}</span>)}</dd></div>}
                 {data.measurements?.length > 0 && <div className="tt-session-detail-wide"><dt>Medições</dt><dd>{data.measurements.map(item => <span className="tt-label" key={item.id}>{item.metric}: {item.value} {item.unit} ({new Date(`${item.measuredOn}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })})</span>)}</dd></div>}
             </dl>
         </div>
