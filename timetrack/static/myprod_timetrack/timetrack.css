@@ -8,6 +8,7 @@
     margin: 28px auto 64px;
     padding: 0 22px;
     color: var(--tt-ink);
+    text-align: left;
 }
 
 .tt-page *, .tt-page *::before, .tt-page *::after { box-sizing: border-box; }
@@ -55,7 +56,7 @@
 .tt-page .summary-box-toggle:hover, .tt-page .summary-box-toggle:focus-visible { color: #fff; background: #262626; border: 0; outline: none; }
 .tt-page .tt-card-description { margin: 0 0 12px; color: var(--tt-muted); }
 .tt-page .tt-add-session { display: inline-flex; align-items: center; gap: 9px; }
-.tt-total-card { display: flex; min-height: 166px; flex-direction: column; justify-content: center; gap: 7px; }
+.tt-total-card { display: flex; min-height: 166px; flex-direction: column; justify-content: center; gap: 7px; text-align: center; }
 .tt-total { font-size: clamp(2.1rem, 4vw, 3.2rem); font-weight: 800; letter-spacing: -.04em; }
 .tt-muted { color: var(--tt-muted); }
 .tt-number { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -227,7 +228,7 @@
 .tt-label-row { padding-top: 7px; padding-bottom: 7px; }
 .tt-classification-list-panel { padding: 10px 14px; }
 .tt-label-row:last-child { border-bottom: 0; }
-.tt-text-link { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+.tt-text-link { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .tt-text-link:hover { color: #e08a82; }
 .tt-classification-tabs { display: flex; gap: 6px; margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid #303030; }
 .tt-classification-tabs button { padding: 7px 11px; color: #aaa; background: transparent; border: 0; border-radius: 4px; font: inherit; cursor: pointer; }
