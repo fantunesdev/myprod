@@ -303,6 +303,21 @@
 .card-inline-form textarea { flex: 1 1 100%; width: 100%; min-width: 0; padding: 9px 10px; color: #ddd; background: #303030; border: 1px solid #555; border-radius: 4px; font: 14px/1.5 Ubuntu, sans-serif; }
 .card-title-field .card-inline-form input { font-size: 20px; }
 .card-description-section .card-inline-display { line-height: 1.65; }
+.card-time-tracking { margin-top: 22px; padding: 15px; border: 1px solid var(--board-line); border-radius: 6px; background: var(--board-panel); }
+.card-time-tracking-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.card-time-tracking-heading h2 { margin:0 0 4px; color:#ccc; font-size:14px; }
+.card-time-tracking-heading p { margin:0; color:var(--board-muted); font-size:13px; }
+.card-time-tracking-heading a { color:#e2b3b3; font-size:13px; }
+.card-time-entry-list { display:grid; }
+.card-time-entry { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--board-line); }
+.card-time-entry > div { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:10px; min-width:0; }
+.card-time-entry time, .card-time-entry > div > span { color:var(--board-muted); font-size:12px; white-space:nowrap; }
+.card-time-entry > div > a { color:var(--board-text); overflow-wrap:anywhere; }
+.card-time-entry-edit { color:var(--board-muted); font-size:12px; white-space:nowrap; }
+.card-time-entry form { display:flex; flex:0 0 auto; gap:6px; }
+.card-time-entry form button { padding:4px 8px; color:var(--board-text); background:#242424; border:1px solid var(--board-line); border-radius:4px; cursor:pointer; }
+.card-time-entry form button:hover { background:#303030; }
+.card-time-tracking > .card-muted { margin:0; color:var(--board-muted); font-size:13px; }
 .board-text-editor { width: 100%; min-width: 0; }
 .board-format-toolbar { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px; background: #222; border: 1px solid #414141; border-bottom: 0; border-radius: 4px 4px 0 0; }
 .board-format-toolbar button { min-width: 29px; min-height: 27px; padding: 3px 7px; color: #c5c5c5; background: transparent; border: 1px solid transparent; border-radius: 3px; font: 12px Ubuntu, sans-serif; cursor: pointer; }

@@ -3,6 +3,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from boards.models import Card
 from common.models import Label
 
 
@@ -116,6 +117,10 @@ class TimeEntry(models.Model):
     duration_seconds = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.COMPLETED)
     timer_started_at = models.DateTimeField(blank=True, null=True)
+    card = models.ForeignKey(
+        Card, blank=True, null=True, on_delete=models.SET_NULL,
+        related_name='time_entries', verbose_name='cartão do Boards',
+    )
     labels = models.ManyToManyField(Label, blank=True, related_name='time_entries', verbose_name='etiquetas')
     concepts = models.ManyToManyField(
         Concept, blank=True, related_name='time_entries', verbose_name='conceitos escolhidos',

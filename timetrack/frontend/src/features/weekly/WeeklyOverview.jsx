@@ -321,6 +321,10 @@ export default function WeeklyOverview({ initialPage }) {
                 ]));
                 return { ok: false, errors, error: Object.values(errors).flat().join(' ') };
             }
+            if (result.returnUrl) {
+                window.location.assign(result.returnUrl);
+                return { ok: true, data: result };
+            }
             if (options.keepDialogOpen) return { ok: true, data: result };
 
             closeDialog();
@@ -346,6 +350,28 @@ export default function WeeklyOverview({ initialPage }) {
             navigate(window.location.href, { pushHistory: false });
         }
     }, [navigate]);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const cardId = params.get('registrar_cartao');
+        const sessionId = params.get('abrir_sessao');
+        const editSessionId = params.get('editar_sessao');
+        if (!cardId && !sessionId && !editSessionId) return;
+        params.delete('registrar_cartao');
+        params.delete('abrir_sessao');
+        params.delete('editar_sessao');
+        const query = params.toString();
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+        if (cardId) {
+            const url = new URL(page.urls.quickSession, window.location.origin);
+            url.searchParams.set('card_id', cardId);
+            openDialog('session-form', url.toString(), 'Registrar tempo no cartão');
+        } else if (/^\d+$/.test(editSessionId)) {
+            openDialog('session-form', `/timetrack/sessoes/${editSessionId}/editar/modal/`, 'Editar sessão');
+        } else if (/^\d+$/.test(sessionId)) {
+            openDialog('session-detail', `/timetrack/sessoes/${sessionId}/detalhe/modal/`, 'Detalhe da sessão');
+        }
+    }, [openDialog, page.urls?.quickSession]);
 
     useEffect(() => {
         if (initialPage.kind !== 'classification' || !initialPage.openInModal || !initialPage.weekUrl) return undefined;

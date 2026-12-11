@@ -185,6 +185,7 @@ export function SessionDetailContent({ data }) {
                 {data.originalEnd && <div><dt>Conclusão</dt><dd>{formatLegacyDateTime(data.originalEnd)}</dd></div>}
                 <div><dt>Situação</dt><dd>{data.status}</dd></div>
                 <div><dt>Tempo</dt><dd>{data.duration}</dd></div>
+                {data.card && <div><dt>Cartão</dt><dd><a href={data.card.url}>{data.card.title}</a></dd></div>}
                 {data.notes && <div className="tt-session-detail-wide"><dt>Detalhamento</dt><dd className="tt-session-notes">{renderNotes(data.notes)}</dd></div>}
                 <div className="tt-session-detail-wide"><dt>Etiquetas</dt><dd>{data.labels.length ? data.labels.map(item => <span className="tt-label" key={item.id}>{item.name}</span>) : '—'}</dd></div>
                 {visibleConcepts.length > 0 && <div className="tt-session-detail-wide"><dt>Conceitos</dt><dd>{visibleConcepts.map(item => <span className="tt-label" key={item.id}>{item.name}</span>)}</dd></div>}
@@ -325,6 +326,9 @@ export default function SessionFormContent({ data, onSubmit, onDelete }) {
         <section className="box box-primary tt-modal-card">
             <div className="box-body">
                 <form className="tt-form tt-modal-form" onSubmit={submit}>
+                    {data.values.card && <input type="hidden" name="card" value={data.values.card} />}
+                    {data.linkedCard && <p className="tt-muted">Vinculada ao cartão “{data.linkedCard.title}”.</p>}
+                    <FieldErrors errors={errors} name="card" />
                     {errors.__all__?.length > 0 && <div className="tt-errors">{errors.__all__.join(' ')}</div>}
                     <div className="tt-field tt-field-description">
                         <label htmlFor="session-description">Descrição</label>

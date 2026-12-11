@@ -1,6 +1,30 @@
 (() => {
     let draggedItem = null;
 
+    const formatDuration = seconds => {
+        const minutes = Math.floor(Math.max(0, seconds) / 60);
+        const hours = Math.floor(minutes / 60);
+        return hours ? `${hours}h ${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`;
+    };
+    const updateCardTimers = () => {
+        const now = Date.now();
+        const total = document.querySelector('[data-card-time-total]');
+        if (total) {
+            const start = Date.parse(total.dataset.startedAt);
+            const elapsed = Number.isFinite(start) ? Math.max(0, Math.floor((now - start) / 1000)) : 0;
+            total.textContent = formatDuration(Number(total.dataset.baseSeconds) + elapsed);
+        }
+        document.querySelectorAll('[data-card-entry-timer]').forEach(element => {
+            const start = Date.parse(element.dataset.startedAt);
+            const elapsed = Number.isFinite(start) ? Math.max(0, Math.floor((now - start) / 1000)) : 0;
+            element.textContent = formatDuration(Number(element.dataset.baseSeconds) + elapsed);
+        });
+    };
+    updateCardTimers();
+    if (document.querySelector('[data-card-time-total][data-started-at], [data-card-entry-timer]')) {
+        window.setInterval(updateCardTimers, 1000);
+    }
+
     const applyFormatting = button => {
         const editor = button.closest('[data-text-editor]');
         const textarea = editor && editor.querySelector('textarea');

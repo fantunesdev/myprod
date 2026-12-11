@@ -4,6 +4,8 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
+from boards.models import Card
+from boards.services import CardService
 from common.forms import BaseForm
 from common.models import Label
 from timetrack.models import Concept, TimeEntry
@@ -12,6 +14,7 @@ from timetrack.services.label import LabelService
 
 
 class TimeEntryForm(BaseForm):
+    card = forms.ModelChoiceField(queryset=Card.objects.none(), required=False, widget=forms.HiddenInput())
     duration_minutes = forms.DecimalField(
         label='Duração (minutos)', required=False, min_value=Decimal('0.009'),
         max_digits=9, decimal_places=3,
@@ -20,7 +23,7 @@ class TimeEntryForm(BaseForm):
 
     class Meta:
         model = TimeEntry
-        fields = ['description', 'notes', 'occurred_on', 'labels', 'concepts']
+        fields = ['description', 'notes', 'occurred_on', 'labels', 'concepts', 'card']
         widgets = {
             'description': forms.Textarea(attrs={'rows': 2}),
             'notes': forms.Textarea(attrs={'rows': 4}),
@@ -39,6 +42,10 @@ class TimeEntryForm(BaseForm):
                 Q(pk__in=labels) | Q(pk__in=self.instance.labels.all())
             ).distinct()
         self.fields['labels'].queryset = labels
+        cards = CardService.get_queryset(user)
+        if self.instance and self.instance.pk and self.instance.card_id:
+            cards = Card.objects.filter(Q(pk__in=cards.values('pk')) | Q(pk=self.instance.card_id))
+        self.fields['card'].queryset = cards
         concepts = ConceptService.get_queryset(user)
         if self.instance and self.instance.pk:
             concepts = Concept.objects.filter(

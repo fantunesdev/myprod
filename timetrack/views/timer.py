@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
 
+from boards.services import CardService
 from timetrack.models import TimeEntry
 from timetrack.services import ActiveTimerExists, InvalidTimerState, TimeEntryService
 
@@ -43,5 +44,8 @@ class TimerActionView(LoginRequiredMixin, View):
                     'finish': reverse('timetrack:timer_action', args=[entry.pk, 'finalizar']),
                 },
             })
+        return_card_id = request.POST.get('return_to_card')
+        if return_card_id == str(entry.card_id) and entry.card_id and CardService.get_queryset(request.user).filter(pk=entry.card_id).exists():
+            return redirect('card_detail', pk=entry.card_id)
         return redirect('timetrack:week', year=entry.occurred_on.isocalendar().year,
                          week=entry.occurred_on.isocalendar().week)

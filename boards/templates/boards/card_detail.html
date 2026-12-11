@@ -1,7 +1,7 @@
 {% extends "index.html" %}
 {% load static %}
 {% load board_formatting %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261211-timetrack-card-1">{% endblock %}
 {% block title %}{{ card.title }}{% endblock %}
 {% block content %}
 <section class="card-detail" data-card-id="{{ card.pk }}">
@@ -18,6 +18,7 @@
                 </form>
             </div>
             <nav class="card-toolbar" aria-label="Ações do cartão">
+                <a class="btn btn-primary" href="{% url 'timetrack:week_current' %}?registrar_cartao={{ card.pk }}">Registrar tempo</a>
                 <details class="card-action-popover" data-due-editor>
                     <summary><i class="fa-regular fa-clock"></i> <span>Data</span></summary>
                     <form method="post" action="{% url 'card_due_date' card.pk %}">{% csrf_token %}
@@ -106,6 +107,31 @@
                 </div>
             </section>
 
+            <section class="card-time-tracking">
+                <div class="card-time-tracking-heading"><div><h2>Tempo investido</h2><p><span data-card-time-total data-base-seconds="{{ time_total_base_seconds }}"{% if running_time_entry %} data-started-at="{{ running_time_entry.timer_started_at|date:'c' }}"{% endif %}>{{ time_total_label }}</span> registrados por você</p></div></div>
+                {% if time_entries %}
+                <div class="card-time-entry-list">
+                    {% for entry in time_entries %}
+                    <article class="card-time-entry">
+                        <div><time>{{ entry.occurred_on|date:'d/m/Y' }}</time><a href="{% url 'timetrack:week_current' %}?abrir_sessao={{ entry.pk }}">{{ entry.description }}</a><span{% if entry.status == 'running' %} data-card-entry-timer data-base-seconds="{{ entry.duration_seconds }}" data-started-at="{{ entry.timer_started_at|date:'c' }}"{% endif %}>{{ entry.duration_label }}</span></div>
+                        <a class="card-time-entry-edit" href="{% url 'timetrack:week_current' %}?editar_sessao={{ entry.pk }}">Editar</a>
+                        {% if entry.status == 'running' or entry.status == 'paused' %}
+                        <form method="post" action="{% url 'timetrack:timer_action' entry.pk 'pausar' %}">
+                            {% csrf_token %}<input type="hidden" name="return_to_card" value="{{ card.pk }}">
+                            {% if entry.status == 'running' %}
+                            <button type="submit" formaction="{% url 'timetrack:timer_action' entry.pk 'pausar' %}">Pausar</button>
+                            <button type="submit" formaction="{% url 'timetrack:timer_action' entry.pk 'finalizar' %}">Finalizar</button>
+                            {% else %}
+                            <button type="submit" formaction="{% url 'timetrack:timer_action' entry.pk 'retomar' %}">Retomar</button>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}<p class="card-muted">Você ainda não registrou tempo neste cartão.</p>{% endif %}
+            </section>
+
             {% if attachments %}
             <section class="card-attachments">
                 <h2>Anexos</h2>
@@ -191,4 +217,4 @@
     </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{% static 'boards/label-color.js' %}" defer></script><script src="{% static 'boards/card-detail.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'boards/label-color.js' %}" defer></script><script src="{% static 'boards/card-detail.js' %}?v=20261211-timetrack-card-1" defer></script>{% endblock %}

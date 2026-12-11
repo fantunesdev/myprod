@@ -2,14 +2,17 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 
-from common.views import BaseView
 from common.models import Label
+from common.views import BaseView
+from timetrack.formatting import format_duration
+from timetrack.models import TimeEntry
 from .forms import (
     AttachmentForm, BoardForm, BoardListForm, CardDescriptionForm, CardDueDateForm,
     CardForm, CardLabelForm, CardTitleForm,
@@ -237,6 +240,15 @@ class CardDetailView(LoginRequiredMixin, View):
         feed.extend({'kind': 'activity', 'entry': activity, 'created_at': activity.created_at} for activity in history)
         feed.sort(key=lambda entry: (entry['created_at'], entry['entry'].pk), reverse=True)
         board = card.board_list.board
+        card_entries = TimeEntry.objects.filter(user=request.user, card=card)
+        card_time_base_seconds = card_entries.aggregate(total=Sum('duration_seconds'))['total'] or 0
+        card_time_seconds = card_time_base_seconds
+        running_card_entry = card_entries.filter(status=TimeEntry.Status.RUNNING).first()
+        if running_card_entry:
+            card_time_seconds += running_card_entry.current_duration_seconds(timezone.now()) - running_card_entry.duration_seconds
+        recent_time_entries = list(card_entries.order_by('-occurred_on', '-created_at', '-id')[:12])
+        for entry in recent_time_entries:
+            entry.duration_label = format_duration(entry.current_duration_seconds())
         board_colors = dict(board.label_links.values_list('label_id', 'color'))
         labels = Label.objects.filter(
             Q(owner=request.user) | Q(board_links__board=board),
@@ -257,6 +269,10 @@ class CardDetailView(LoginRequiredMixin, View):
             'feed': feed,
             'comments': comments,
             'history': history,
+            'time_entries': recent_time_entries,
+            'time_total_label': format_duration(card_time_seconds),
+            'time_total_base_seconds': card_time_base_seconds,
+            'running_time_entry': running_card_entry,
             'title_form': CardTitleForm(instance=card),
             'description_form': CardDescriptionForm(instance=card),
             'due_date_form': CardDueDateForm(instance=card),

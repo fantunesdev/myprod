@@ -6,6 +6,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
+from boards.models import Card
+from boards.services import CardService
 from timetrack.formatting import format_duration, legacy_session_times, notes_for_display
 from timetrack.forms import TimeEntryForm
 from timetrack.models import ConceptLabel, LabelTreeRelation, Metric, MetricMeasurement, TimeEntry
@@ -47,9 +49,11 @@ def session_form_payload(form, form_action, *, title, submit_label, can_start_ti
         'occurred_on': form_value(form, 'occurred_on') or '',
         'labels': form_value(form, 'labels') or [],
         'concepts': form_value(form, 'concepts') or [],
+        'card': form_value(form, 'card') or '',
     }
     if 'duration_minutes' in form.fields:
         values['duration_minutes'] = form_value(form, 'duration_minutes') or ''
+    linked_card = form.fields['card'].queryset.filter(pk=values['card']).first() if values['card'] else None
     return {
         'kind': 'session-form',
         'title': title,
@@ -60,6 +64,7 @@ def session_form_payload(form, form_action, *, title, submit_label, can_start_ti
         'canStartTimer': can_start_timer,
         'deleteUrl': delete_url,
         'sourceDescription': source.description if source else None,
+        'linkedCard': {'id': linked_card.pk, 'title': linked_card.title} if linked_card else None,
         'includeDuration': 'duration_minutes' in form.fields,
         'values': values,
         'labels': [
@@ -94,6 +99,10 @@ def session_detail_payload(entry):
         TimeEntry.Status.PAUSED: 'Pausada',
         TimeEntry.Status.COMPLETED: 'Concluída',
     }
+    visible_card = (
+        CardService.get_queryset(entry.user).filter(pk=entry.card_id).first()
+        if entry.card_id else None
+    )
     return {
         'kind': 'session-detail',
         'title': entry.description,
@@ -103,6 +112,10 @@ def session_detail_payload(entry):
         'occurredOn': entry.occurred_on.isoformat(),
         'duration': format_duration(entry.current_duration_seconds()),
         'status': status_labels[entry.status],
+        'card': {
+            'title': visible_card.title,
+            'url': reverse('card_detail', args=[visible_card.pk]),
+        } if visible_card else None,
         'labels': [{'id': label.pk, 'name': label.name} for label in ClassificationService.effective_labels(entry)],
         'concepts': [{'id': concept.pk, 'name': concept.name} for concept in ClassificationService.effective_concepts(entry)],
         'measurements': [{
@@ -213,9 +226,20 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
     template_name = 'timetrack/components/modal_form.html'
 
     def get(self, request):
+        card = None
+        card_id = request.GET.get('card_id')
+        if card_id:
+            card = get_object_or_404(CardService.get_queryset(request.user), pk=card_id)
+        initial = {'occurred_on': timezone.localdate()}
+        if card:
+            initial.update(
+                description=card.title,
+                labels=list(card.labels.values_list('pk', flat=True)),
+                card=card.pk,
+            )
         form = TimeEntryForm(
             user=request.user,
-            initial={'occurred_on': timezone.localdate()},
+            initial=initial,
             timer_mode=True,
         )
         form_action = reverse('timetrack:session_quick_create')
@@ -244,13 +268,16 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
             except ValidationError as error:
                 form.add_error(None, ' '.join(error.messages))
             else:
-                return JsonResponse({
+                result = {
                     'saved': True,
                     'id': entry.pk,
                     'status': entry.status,
                     'timer_started_at': entry.timer_started_at.isoformat() if entry.timer_started_at else None,
                     'duration_seconds': entry.duration_seconds,
-                }, status=201)
+                }
+                if entry.card_id:
+                    result['returnUrl'] = reverse('card_detail', args=[entry.card_id])
+                return JsonResponse(result, status=201)
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({'saved': False, 'errors': form_errors(form)}, status=400)
         return render(request, self.template_name, {
