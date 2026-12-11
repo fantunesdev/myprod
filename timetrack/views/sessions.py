@@ -1,7 +1,8 @@
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
@@ -289,6 +290,34 @@ class SessionQuickCreateView(LoginRequiredMixin, View):
             'show_quick_label_button': True,
             **classification_context(request.user),
         })
+
+
+class SessionStartFromCardView(LoginRequiredMixin, View):
+    login_url = '/login/'
+
+    def post(self, request, card_id):
+        card = get_object_or_404(CardService.get_queryset(request.user), pk=card_id)
+        form = TimeEntryForm(user=request.user, timer_mode=True, data={
+            'description': card.title,
+            'notes': '',
+            'occurred_on': timezone.localdate().isoformat(),
+            'labels': list(card.labels.values_list('pk', flat=True)),
+            'concepts': [],
+            'card': card.pk,
+        })
+        if form.is_valid():
+            try:
+                TimeEntryService.create(form, user=request.user)
+            except ValidationError as error:
+                messages.error(request, ' '.join(error.messages))
+            else:
+                messages.success(request, 'Cronômetro iniciado para este cartão.')
+                return redirect('card_detail', pk=card.pk)
+        else:
+            messages.error(request, 'Não foi possível iniciar o cronômetro: ' + ' '.join(
+                error['message'] for errors in form.errors.get_json_data().values() for error in errors
+            ))
+        return redirect('card_detail', pk=card.pk)
 
 
 class SessionEditModalView(LoginRequiredMixin, View):

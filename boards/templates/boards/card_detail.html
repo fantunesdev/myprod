@@ -1,7 +1,7 @@
 {% extends "index.html" %}
 {% load static %}
 {% load board_formatting %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261211-timetrack-card-1">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261211-timetrack-card-2">{% endblock %}
 {% block title %}{{ card.title }}{% endblock %}
 {% block content %}
 <section class="card-detail" data-card-id="{{ card.pk }}">
@@ -18,7 +18,8 @@
                 </form>
             </div>
             <nav class="card-toolbar" aria-label="Ações do cartão">
-                <a class="btn btn-primary" href="{% url 'timetrack:week_current' %}?registrar_cartao={{ card.pk }}">Registrar tempo</a>
+                <form method="post" action="{% url 'timetrack:session_start_from_card' card.pk %}" class="card-start-timer-form">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="fa-regular fa-clock" aria-hidden="true"></i> Iniciar cronômetro</button></form>
+                <a class="btn" href="{% url 'timetrack:week_current' %}?registrar_cartao={{ card.pk }}">Registrar lançamento</a>
                 <details class="card-action-popover" data-due-editor>
                     <summary><i class="fa-regular fa-clock"></i> <span>Data</span></summary>
                     <form method="post" action="{% url 'card_due_date' card.pk %}">{% csrf_token %}
@@ -109,6 +110,7 @@
 
             <section class="card-time-tracking">
                 <div class="card-time-tracking-heading"><div><h2>Tempo investido</h2><p><span data-card-time-total data-base-seconds="{{ time_total_base_seconds }}"{% if running_time_entry %} data-started-at="{{ running_time_entry.timer_started_at|date:'c' }}"{% endif %}>{{ time_total_label }}</span> registrados por você</p></div></div>
+                <p class="card-time-tracking-help">As etiquetas do cartão são associadas à sessão; conceitos relacionados a essas etiquetas no TimeTrack aparecem automaticamente.</p>
                 {% if time_entries %}
                 <div class="card-time-entry-list">
                     {% for entry in time_entries %}
@@ -217,4 +219,4 @@
     </div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{% static 'boards/label-color.js' %}" defer></script><script src="{% static 'boards/card-detail.js' %}?v=20261211-timetrack-card-1" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'boards/label-color.js' %}" defer></script><script src="{% static 'boards/card-detail.js' %}?v=20261211-timetrack-card-2" defer></script>{% endblock %}

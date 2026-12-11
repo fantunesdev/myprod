@@ -304,10 +304,12 @@
 .card-title-field .card-inline-form input { font-size: 20px; }
 .card-description-section .card-inline-display { line-height: 1.65; }
 .card-time-tracking { margin-top: 22px; padding: 15px; border: 1px solid var(--board-line); border-radius: 6px; background: var(--board-panel); }
+.card-start-timer-form { margin:0; }
 .card-time-tracking-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
 .card-time-tracking-heading h2 { margin:0 0 4px; color:#ccc; font-size:14px; }
 .card-time-tracking-heading p { margin:0; color:var(--board-muted); font-size:13px; }
 .card-time-tracking-heading a { color:#e2b3b3; font-size:13px; }
+.card-time-tracking-help { margin:0 0 9px; color:var(--board-muted); font-size:12px; line-height:1.45; }
 .card-time-entry-list { display:grid; }
 .card-time-entry { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--board-line); }
 .card-time-entry > div { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:10px; min-width:0; }
