@@ -2,6 +2,29 @@
     const dialog = document.getElementById('card-modal');
     if (!dialog) return;
     const content = dialog.querySelector('.card-modal-content');
+    let boardNeedsReload = false;
+
+    const refreshBoardCards = async () => {
+        const response = await fetch(window.location.href, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+        if (!response.ok) throw new Error('Não foi possível atualizar os cartões.');
+        const html = await response.text();
+        const documentFromResponse = new DOMParser().parseFromString(html, 'text/html');
+        const updatedColumns = documentFromResponse.querySelector('#board-columns');
+        const columns = document.querySelector('#board-columns');
+        if (!updatedColumns || !columns) throw new Error('Não foi possível atualizar os cartões.');
+        columns.innerHTML = updatedColumns.innerHTML;
+        if (window.applyBoardLabelContrast) window.applyBoardLabelContrast(columns);
+    };
+
+    dialog.addEventListener('close', async () => {
+        if (!boardNeedsReload) return;
+        boardNeedsReload = false;
+        try {
+            await refreshBoardCards();
+        } catch (_) {
+            window.location.reload();
+        }
+    });
 
     const loadCard = async url => {
         const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
@@ -84,8 +107,14 @@
             const documentFromResponse = new DOMParser().parseFromString(html, 'text/html');
             const card = documentFromResponse.querySelector('.card-detail');
             if (!card) {
+                boardNeedsReload = true;
                 dialog.close();
-                window.location.reload();
+                return;
+            }
+            boardNeedsReload = true;
+            if (!dialog.open) {
+                boardNeedsReload = false;
+                await refreshBoardCards().catch(() => window.location.reload());
                 return;
             }
             content.replaceChildren(card);
