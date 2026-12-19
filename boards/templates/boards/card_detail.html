@@ -92,7 +92,7 @@
                 </div>
             </section>
 
-            {% if card.due_date %}<button type="button" class="card-due-badge" data-open-due-editor>Data de entrega: {{ card.due_date|date:"d/m/Y" }} <i class="fa-regular fa-pen-to-square"></i></button>{% endif %}
+            {% if card.due_date %}<form class="card-due-status-form" method="post" action="{% url 'card_due_date_complete' card.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="detail"><button type="submit" class="card-due-badge{% if card.due_date_completed %} is-complete{% elif card.due_date_overdue %} is-overdue{% endif %}" title="{% if card.due_date_completed %}Prazo concluído{% elif card.due_date_overdue %}Prazo atrasado{% else %}Prazo dentro do prazo{% endif %}" aria-label="{% if card.due_date_completed %}Reabrir prazo{% else %}Marcar prazo como concluído{% endif %}" aria-pressed="{{ card.due_date_completed|yesno:'true,false' }}"><i class="{% if card.due_date_completed %}fa-solid fa-circle-check{% else %}fa-regular fa-circle{% endif %}" aria-hidden="true"></i> {{ card.due_date|date:"j \d\e M. \d\e Y" }}</button></form>{% endif %}
 
             <section class="card-description-section">
                 <h2>Descrição</h2>

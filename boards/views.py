@@ -166,9 +166,13 @@ class CardUpdateView(LoginRequiredMixin, View):
 
     def post(self, request, pk):
         card = self.get_card(request, pk)
+        old_due_date = card.due_date
         form = CardForm(request.POST, instance=card)
         if form.is_valid():
             CardService.update(form, card, user=request.user)
+            if old_due_date != card.due_date and card.due_date_completed:
+                card.due_date_completed = False
+                card.save(update_fields=['due_date_completed', 'updated_at'])
             return redirect('card_detail', pk=card.pk)
         messages.error(request, 'Confira os dados do cartão e tente novamente.')
         return redirect('card_detail', pk=card.pk)
@@ -289,18 +293,33 @@ class CardDueDateView(LoginRequiredMixin, View):
         old_date = card.due_date
         if request.POST.get('remove'):
             card.due_date = None
-            card.save(update_fields=['due_date', 'updated_at'])
+            card.due_date_completed = False
+            card.save(update_fields=['due_date', 'due_date_completed', 'updated_at'])
         else:
             form = CardDueDateForm(request.POST, instance=card)
             if not form.is_valid():
                 messages.error(request, 'Informe uma data de entrega válida.')
                 return redirect('card_detail', pk=card.pk)
-            form.save()
+            updated_card = form.save(commit=False)
+            if old_date != updated_card.due_date:
+                updated_card.due_date_completed = False
+            updated_card.save()
         if old_date != card.due_date:
             record_card_activity(
                 card, request.user, CardActivity.ActivityType.DUE_DATE_SET,
                 details=f'Data de entrega: {card.due_date:%d/%m/%Y}' if card.due_date else 'Data de entrega removida',
             )
+        return redirect('card_detail', pk=card.pk)
+
+
+class CardDueDateCompleteView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        card = get_object_or_404(CardService.get_queryset(request.user), pk=pk)
+        if card.due_date:
+            card.due_date_completed = not card.due_date_completed
+            card.save(update_fields=['due_date_completed', 'updated_at'])
+        if request.POST.get('return_to') == 'board':
+            return redirect('board_detail', pk=card.board_list.board_id)
         return redirect('card_detail', pk=card.pk)
 
 

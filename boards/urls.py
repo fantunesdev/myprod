@@ -3,7 +3,7 @@ from django.urls import path
 from .views import (
     BoardActionView, BoardCreateView, BoardDeleteView, BoardDetailView,
     BoardListView, BoardUpdateView, CardCreateView, CardDeleteView,
-    CardMoveView, CardUpdateView, CardDetailView, CardDueDateView,
+    CardMoveView, CardUpdateView, CardDetailView, CardDueDateView, CardDueDateCompleteView,
     ChecklistCreateView, ChecklistUpdateView, ChecklistDeleteView,
     ChecklistItemCreateView, ChecklistItemUpdateView, ChecklistItemToggleView,
     ChecklistItemDeleteView, ChecklistItemMoveView, CardCommentCreateView,
@@ -26,6 +26,7 @@ urlpatterns = [
     path('cartoes/<int:pk>/excluir/', CardDeleteView.as_view(), name='card_delete'),
     path('cartoes/<int:pk>/mover/', CardMoveView.as_view(), name='card_move'),
     path('cartoes/<int:pk>/prazo/', CardDueDateView.as_view(), name='card_due_date'),
+    path('cartoes/<int:pk>/prazo/concluir/', CardDueDateCompleteView.as_view(), name='card_due_date_complete'),
     path('cartoes/<int:card_pk>/etiquetas/alternar/', CardLabelToggleView.as_view(), name='card_label_toggle'),
     path('cartoes/<int:card_pk>/etiquetas/criar/', CardLabelCreateView.as_view(), name='card_label_create'),
     path('cartoes/<int:card_pk>/etiquetas/<int:label_pk>/editar/', CardLabelUpdateView.as_view(), name='card_label_update'),

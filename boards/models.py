@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from common.models import Label
 
@@ -86,6 +87,7 @@ class Card(models.Model):
     title = models.CharField('título', max_length=200)
     description = models.TextField('descrição', blank=True)
     due_date = models.DateField('prazo', blank=True, null=True)
+    due_date_completed = models.BooleanField('prazo concluído', default=False)
     labels = models.ManyToManyField(Label, blank=True, related_name='cards', verbose_name='etiquetas')
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -106,6 +108,10 @@ class Card(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def due_date_overdue(self):
+        return bool(self.due_date and not self.due_date_completed and self.due_date < timezone.localdate())
 
     @property
     def checklist_stats(self):
