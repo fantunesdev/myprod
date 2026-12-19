@@ -25,10 +25,39 @@
     };
 
     document.addEventListener('click', event => {
+        const openDelete = event.target.closest('[data-card-delete-open]');
+        if (openDelete) {
+            openDelete.closest('.card-detail').querySelector('[data-card-delete-dialog]').showModal();
+            return;
+        }
+        const cancelDelete = event.target.closest('[data-card-delete-cancel]');
+        if (cancelDelete) {
+            cancelDelete.closest('[data-card-delete-dialog]').close();
+            return;
+        }
         const link = event.target.closest('a.card-modal-open');
         if (!link) return;
         event.preventDefault();
         loadCard(link.href).catch(error => {
+            content.textContent = error.message;
+            if (!dialog.open) dialog.showModal();
+        });
+    });
+
+    document.addEventListener('click', event => {
+        const card = event.target.closest('.board-card[data-detail-url]');
+        if (!card || event.target.closest('a, button, form, input, textarea, select')) return;
+        loadCard(card.dataset.detailUrl).catch(error => {
+            content.textContent = error.message;
+            if (!dialog.open) dialog.showModal();
+        });
+    });
+
+    document.addEventListener('keydown', event => {
+        const card = event.target.closest('.board-card[data-detail-url]');
+        if (!card || event.target !== card || !['Enter', ' '].includes(event.key)) return;
+        event.preventDefault();
+        loadCard(card.dataset.detailUrl).catch(error => {
             content.textContent = error.message;
             if (!dialog.open) dialog.showModal();
         });

@@ -20,6 +20,7 @@
             <nav class="card-toolbar" aria-label="Ações do cartão">
                 <form method="post" action="{% url 'timetrack:session_start_from_card' card.pk %}" class="card-start-timer-form">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="fa-regular fa-clock" aria-hidden="true"></i> Iniciar cronômetro</button></form>
                 <a class="btn" href="{% url 'timetrack:week_current' %}?registrar_cartao={{ card.pk }}">Registrar lançamento</a>
+                <button class="btn card-delete-open" type="button" data-card-delete-open>Excluir cartão</button>
                 <details class="card-action-popover" data-due-editor>
                     <summary><i class="fa-regular fa-clock"></i> <span>Data</span></summary>
                     <form method="post" action="{% url 'card_due_date' card.pk %}">{% csrf_token %}
@@ -43,6 +44,13 @@
                     </form>
                 </details>
             </nav>
+            <dialog class="card-delete-confirmation" data-card-delete-dialog>
+                <h2>Excluir cartão?</h2>
+                <p>Esta ação não pode ser desfeita.</p>
+                <form method="post" action="{% url 'card_delete' card.pk %}">{% csrf_token %}
+                    <div class="card-delete-confirmation-actions"><button class="btn btn-danger" type="submit">Excluir cartão</button><button class="btn" type="button" data-card-delete-cancel>Cancelar</button></div>
+                </form>
+            </dialog>
 
             <section class="card-labels-section">
                 <h2>Etiquetas</h2>
