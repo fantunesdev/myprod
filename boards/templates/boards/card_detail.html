@@ -89,7 +89,7 @@
             <section class="card-description-section">
                 <h2>Descrição</h2>
                 <div class="card-inline-field">
-                    <div role="button" tabindex="0" class="card-inline-display card-description{% if not card.description %} card-muted{% endif %}" data-inline-edit="description">{% if card.description %}{{ card.description|board_inline_text }}{% else %}Adicionar uma descrição...{% endif %}</div>
+                    <div role="button" tabindex="0" class="card-inline-display card-description{% if not card.description %} card-muted{% endif %}" data-inline-edit="description">{% if card.description %}{{ card.description|board_rich_text }}{% else %}Adicionar uma descrição...{% endif %}</div>
                     <form method="post" action="{% url 'card_content_update' card.pk 'description' %}" class="card-inline-form is-hidden">{% csrf_token %}
                         <div class="board-text-editor" data-text-editor>
                             <div class="board-format-toolbar" role="toolbar" aria-label="Formatação da descrição">

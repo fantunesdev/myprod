@@ -394,6 +394,22 @@
 .card-description-section h2,
 .card-attachments h2 { margin: 19px 0 9px; color: #ccc; font-size: 14px; font-weight: 700; }
 .card-description { color: #ccc; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.card-description > p { margin: 0 0 9px; }
+.card-description > p:last-child { margin-bottom: 0; }
+.card-description > h1,
+.card-description > h2,
+.card-description > h3,
+.card-description > h4,
+.card-description > h5,
+.card-description > h6 { margin: 12px 0 6px; color: #e1e4e9; line-height: 1.35; }
+.card-description > h1 { font-size: 19px; }
+.card-description > h2 { font-size: 17px; }
+.card-description > h3,
+.card-description > h4,
+.card-description > h5,
+.card-description > h6 { font-size: 15px; }
+.card-description ul,
+.card-description ol { padding-left: 22px; margin: 6px 0 10px; }
 .card-muted { color: #888; font-size: 12px; }
 .card-attachment { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 11px 0; border-bottom: 1px solid #303030; }
 .card-attachment a { color: #ccc; font-size: 13px; overflow-wrap: anywhere; }

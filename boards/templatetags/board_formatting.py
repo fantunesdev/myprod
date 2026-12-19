@@ -41,7 +41,7 @@ def board_inline_text(value):
 
 @register.filter
 def board_rich_text(value):
-    """Render a small Markdown-like subset without trusting stored HTML."""
+    """Render basic Markdown without trusting stored HTML."""
     lines = str(value or '').splitlines()
     blocks = []
     paragraph = []
@@ -62,8 +62,15 @@ def board_rich_text(value):
         list_items = []
 
     for line in lines:
+        heading = re.match(r'^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$', line)
         bullet = re.match(r'^\s*[-*]\s+(.+)$', line)
         numbered = re.match(r'^\s*\d+[.)]\s+(.+)$', line)
+        if heading:
+            flush_paragraph()
+            flush_list()
+            level = len(heading.group(1))
+            blocks.append(f'<h{level}>{_inline_markup(heading.group(2))}</h{level}>')
+            continue
         current_type = 'ul' if bullet else 'ol' if numbered else None
         if current_type:
             flush_paragraph()
