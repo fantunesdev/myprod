@@ -1,7 +1,7 @@
 {% extends "index.html" %}
 {% load static %}
 {% load board_formatting %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261211-timetrack-card-2">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261219-myfinance-status-2">{% endblock %}
 {% block title %}{{ card.title }}{% endblock %}
 {% block content %}
 <section class="card-detail" data-card-id="{{ card.pk }}">
@@ -10,7 +10,10 @@
         <div class="card-main">
             <div class="card-list-label">{{ card.board_list.name }}</div>
             <div class="card-inline-field card-title-field">
-                <h1><button type="button" class="card-inline-display" data-inline-edit="title">{{ card.title }}</button></h1>
+                <div class="card-title-heading">
+                    {% if card.due_date %}<form class="card-due-complete-form" method="post" action="{% url 'card_due_date_complete' card.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="detail"><button type="submit" class="card-due-complete-toggle{% if card.due_date_completed %} is-complete{% endif %}" title="{% if card.due_date_completed %}Reabrir prazo{% else %}Marcar prazo como concluído{% endif %}" aria-label="{% if card.due_date_completed %}Reabrir prazo de {{ card.title }}{% else %}Marcar prazo de {{ card.title }} como concluído{% endif %}" aria-pressed="{{ card.due_date_completed|yesno:'true,false' }}"><i class="{% if card.due_date_completed %}fa-solid fa-circle-check{% else %}fa-regular fa-circle{% endif %}" aria-hidden="true"></i></button></form>{% endif %}
+                    <h1><button type="button" class="card-inline-display" data-inline-edit="title">{{ card.title }}</button></h1>
+                </div>
                 <form method="post" action="{% url 'card_content_update' card.pk 'title' %}" class="card-inline-form is-hidden">{% csrf_token %}
                     {{ title_form.title }}
                     <button class="btn btn-primary" type="submit">Salvar</button>
@@ -20,7 +23,6 @@
             <nav class="card-toolbar" aria-label="Ações do cartão">
                 <form method="post" action="{% url 'timetrack:session_start_from_card' card.pk %}" class="card-start-timer-form">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="fa-regular fa-clock" aria-hidden="true"></i> Iniciar cronômetro</button></form>
                 <a class="btn" href="{% url 'timetrack:week_current' %}?registrar_cartao={{ card.pk }}">Registrar lançamento</a>
-                <button class="btn card-delete-open" type="button" data-card-delete-open>Excluir cartão</button>
                 <details class="card-action-popover" data-due-editor>
                     <summary><i class="fa-regular fa-clock"></i> <span>Data</span></summary>
                     <form method="post" action="{% url 'card_due_date' card.pk %}">{% csrf_token %}
@@ -43,12 +45,13 @@
                         <button class="btn btn-primary" type="submit">Anexar arquivo</button>
                     </form>
                 </details>
+                <button class="btn btn-danger card-delete-open" type="button" data-card-delete-open><i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir cartão</button>
             </nav>
             <dialog class="card-delete-confirmation" data-card-delete-dialog>
                 <h2>Excluir cartão?</h2>
                 <p>Esta ação não pode ser desfeita.</p>
                 <form method="post" action="{% url 'card_delete' card.pk %}">{% csrf_token %}
-                    <div class="card-delete-confirmation-actions"><button class="btn btn-danger" type="submit">Excluir cartão</button><button class="btn" type="button" data-card-delete-cancel>Cancelar</button></div>
+                    <div class="card-delete-confirmation-actions"><button class="btn btn-danger" type="submit"><i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir cartão</button><button class="btn" type="button" data-card-delete-cancel>Cancelar</button></div>
                 </form>
             </dialog>
 
@@ -92,7 +95,7 @@
                 </div>
             </section>
 
-            {% if card.due_date %}<form class="card-due-status-form" method="post" action="{% url 'card_due_date_complete' card.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="detail"><button type="submit" class="card-due-badge{% if card.due_date_completed %} is-complete{% elif card.due_date_overdue %} is-overdue{% endif %}" title="{% if card.due_date_completed %}Prazo concluído{% elif card.due_date_overdue %}Prazo atrasado{% else %}Prazo dentro do prazo{% endif %}" aria-label="{% if card.due_date_completed %}Reabrir prazo{% else %}Marcar prazo como concluído{% endif %}" aria-pressed="{{ card.due_date_completed|yesno:'true,false' }}"><i class="{% if card.due_date_completed %}fa-solid fa-circle-check{% else %}fa-regular fa-circle{% endif %}" aria-hidden="true"></i> {{ card.due_date|date:"j \d\e M. \d\e Y" }}</button></form>{% endif %}
+            {% if card.due_date %}<button type="button" class="card-due-badge{% if card.due_date_completed %} is-complete{% elif card.due_date_overdue %} is-overdue{% endif %}" data-open-due-editor title="{% if card.due_date_overdue %}Prazo atrasado{% else %}Data de entrega{% endif %}"><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ card.due_date|date:"j \d\e M. \d\e Y" }} <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>{% endif %}
 
             <section class="card-description-section">
                 <h2>Descrição</h2>

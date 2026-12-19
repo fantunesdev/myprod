@@ -1,6 +1,6 @@
 {% extends "index.html" %}
 {% load static %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261219-due-status-1">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'boards/css/boards.css' %}?v=20261219-myfinance-status-2">{% endblock %}
 {% block title %}{{ board.name }}{% endblock %}
 {% block content %}
 <section class="board-page" data-board-id="{{ board.pk }}">
@@ -25,7 +25,10 @@
                 {% for card in list.cards.all %}
                 <article class="board-card box" draggable="true" tabindex="0" data-card-id="{{ card.pk }}" data-detail-url="{% url 'card_detail' card.pk %}" aria-label="Editar cartão: {{ card.title }}">
                     {% if card.labels.all %}<div class="board-card-labels">{% for label in card.labels.all %}<span class="board-label-chip" style="background-color: {{ label.color }}">{{ label.name }}</span>{% endfor %}</div>{% endif %}
-                    <a class="board-card-title card-modal-open" href="{% url 'card_detail' card.pk %}">{{ card.title }}</a>
+                    <div class="board-card-title-row">
+                        {% if card.due_date %}<form class="card-due-complete-form" method="post" action="{% url 'card_due_date_complete' card.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="board"><button type="submit" class="card-due-complete-toggle{% if card.due_date_completed %} is-complete{% endif %}" title="{% if card.due_date_completed %}Reabrir prazo{% else %}Marcar prazo como concluído{% endif %}" aria-label="{% if card.due_date_completed %}Reabrir prazo de {{ card.title }}{% else %}Marcar prazo de {{ card.title }} como concluído{% endif %}" aria-pressed="{{ card.due_date_completed|yesno:'true,false' }}"><i class="{% if card.due_date_completed %}fa-solid fa-circle-check{% else %}fa-regular fa-circle{% endif %}" aria-hidden="true"></i></button></form>{% endif %}
+                        <a class="board-card-title card-modal-open" href="{% url 'card_detail' card.pk %}">{{ card.title }}</a>
+                    </div>
                     <div class="board-card-meta">
                         <div class="board-card-icons">
                             {% if card.description %}<span title="Este cartão tem descrição"><i class="fa-solid fa-align-left"></i></span>{% endif %}
@@ -33,7 +36,7 @@
                             {% if card.comment_count %}<span title="Comentários"><i class="fa-regular fa-comment"></i> {{ card.comment_count }}</span>{% endif %}
                             {% if card.attachment_count %}<span title="Anexos"><i class="fa-solid fa-paperclip"></i> {{ card.attachment_count }}</span>{% endif %}
                         </div>
-                        {% if card.due_date %}<form class="board-card-due-form" method="post" action="{% url 'card_due_date_complete' card.pk %}">{% csrf_token %}<input type="hidden" name="return_to" value="board"><button type="submit" class="board-card-due{% if card.due_date_completed %} is-complete{% elif card.due_date_overdue %} is-overdue{% endif %}" title="{% if card.due_date_completed %}Prazo concluído{% elif card.due_date_overdue %}Prazo atrasado{% else %}Prazo dentro do prazo{% endif %}" aria-label="{% if card.due_date_completed %}Reabrir prazo{% else %}Marcar prazo como concluído{% endif %}" aria-pressed="{{ card.due_date_completed|yesno:'true,false' }}"><i class="{% if card.due_date_completed %}fa-solid fa-circle-check{% else %}fa-regular fa-circle{% endif %}" aria-hidden="true"></i> {{ card.due_date|date:"j \d\e M. \d\e Y" }}</button></form>{% endif %}
+                        {% if card.due_date %}<a class="board-card-due card-modal-open{% if card.due_date_completed %} is-complete{% elif card.due_date_overdue %} is-overdue{% endif %}" href="{% url 'card_detail' card.pk %}" title="{% if card.due_date_overdue %}Prazo atrasado{% else %}Data de entrega{% endif %}"><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ card.due_date|date:"j \d\e M. \d\e Y" }}</a>{% endif %}
                     </div>
                     <div class="card-actions"><a class="card-modal-open" href="{% url 'card_detail' card.pk %}"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> Editar</a></div>
                     <form class="move-card-token" hidden>{% csrf_token %}</form>

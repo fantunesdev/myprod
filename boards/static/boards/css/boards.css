@@ -143,6 +143,11 @@
 .boards-page .btn-primary:hover,
 .card-detail .btn-primary:hover { background: #8b0000; border-color: #5e0000; }
 
+.card-detail .btn-danger,
+.card-delete-confirmation .btn-danger { color: #ffc0c8; background: #532932; border-color: #8b3038; }
+.card-detail .btn-danger:hover,
+.card-delete-confirmation .btn-danger:hover { color: #ffe1e4; background: #4a1c21; border-color: #8b3038; }
+
 .board-columns {
     display: flex;
     align-items: flex-start;
@@ -208,8 +213,13 @@
 
 .board-card:hover { background: #212121; border-color: #5e0000; transform: translateY(-1px); }
 .board-card.is-dragging { opacity: .42; }
-.board-card-title { display: block; color: #eee; font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; text-decoration: none; }
+.board-card-title-row { display: flex; align-items: flex-start; gap: 6px; }
+.board-card-title { display: block; min-width: 0; color: #eee; font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; text-decoration: none; }
 .board-card-title:hover { color: #fff; text-decoration: underline; text-decoration-color: #8b0000; }
+.card-due-complete-form { flex: 0 0 auto; margin: 0; }
+.card-due-complete-toggle { display: inline-grid; width: 18px; height: 22px; place-items: center; padding: 0; color: #999; background: transparent; border: 0; font-size: 16px; cursor: pointer; }
+.card-due-complete-toggle:hover { color: #d5d5d5; }
+.card-due-complete-toggle.is-complete { color: #83c49a; }
 .board-card p { margin: 7px 0 3px; color: #aaa; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .board-card-labels { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
 .board-label-chip { min-width: 28px; max-width: 100%; height: 8px; overflow: hidden; padding: 0 5px; color: transparent; border-radius: 4px; font-size: 0; }
@@ -217,15 +227,15 @@
 .board-card-icons { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .board-card-icons > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .board-card-icons i { color: #999; font-size: 12px; }
-.board-card-due-form { margin: 0; }
-.board-card-due { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; color: #163018; background: #8fc94f; border: 1px solid #8fc94f; border-radius: 4px; font: inherit; white-space: nowrap; cursor: pointer; }
-.board-card-due:hover { color: #102512; background: #a3db64; }
-.board-card-due.is-overdue { color: #ffe1e1; background: #a9343b; border-color: #c64d53; }
-.board-card-due.is-overdue:hover { background: #bd4047; }
-.board-card-due.is-complete { color: #163018; background: #8fc94f; border-color: #8fc94f; }
+.board-card-due { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; color: #c5e6d0; background: #1e3d2c; border: 1px solid #4d8060; border-radius: 4px; font: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.board-card-due:hover { color: #e0f2e6; background: #255f48; }
+.board-card-due.is-overdue { color: #ffc0c8; background: #532932; border-color: #8b3038; }
+.board-card-due.is-overdue:hover { background: #4a1c21; }
+.board-card-due.is-complete { color: #c5e6d0; background: #1e3d2c; border-color: #4d8060; }
+.board-card-due:hover { text-decoration: none; }
 .board-card-due i { color: inherit; }
-.board-card-checklist.is-complete { padding: 3px 6px; color: #111; background: #8fc94f; border-radius: 4px; }
-.board-card-checklist.is-complete i { color: #111; }
+.board-card-checklist.is-complete { padding: 3px 6px; color: #c5e6d0; background: #1e3d2c; border: 1px solid #4d8060; border-radius: 4px; }
+.board-card-checklist.is-complete i { color: #83c49a; }
 .empty-list { margin: 8px 0; padding: 12px 8px; color: #888; font-size: 12px; text-align: center; }
 
 .card-actions { position: absolute; top: 5px; right: 5px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 5px 7px; background: #191919ed; border: 1px solid #383838; border-radius: 4px; opacity: 0; font-size: 11px; transition: opacity .12s ease; }
@@ -238,7 +248,7 @@
 .card-actions button:hover { color: #fff; }
 .card-actions form { margin: 0; }
 
-.card-delete-open { color: #f1aaaa !important; }
+.card-delete-open { margin-left: auto; }
 .card-delete-confirmation { width: min(420px, calc(100vw - 32px)); padding: 22px; color: var(--board-text); background: #191919; border: 1px solid #555; border-top: 3px solid #8b0000; border-radius: 6px; box-shadow: 0 18px 60px #0009; }
 .card-delete-confirmation::backdrop { background: #000b; }
 .card-delete-confirmation h2 { margin: 0 0 10px; color: #f2f2f2; font-size: 18px; }
@@ -306,7 +316,8 @@
 .card-main { min-width: 0; padding: 8px 30px 18px 2px; }
 .card-main h1 { margin: 5px 0 18px; color: #f2f2f2; font-size: 26px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .card-title-field { margin-bottom: 14px; }
-.card-title-field h1 { margin-bottom: 0; }
+.card-title-heading { display: flex; align-items: flex-start; gap: 10px; }
+.card-title-heading h1 { flex: 1; min-width: 0; margin-bottom: 0; }
 .card-inline-display { display: block; width: 100%; padding: 0; color: inherit; text-align: left; background: transparent; border: 0; font: inherit; cursor: text; }
 .card-title-field .card-inline-display:hover,
 .card-description-section .card-inline-display:hover { color: #fff; }
@@ -398,14 +409,13 @@
 .card-action-popover form label { color: #d1d5dc; font-size: 12px; font-weight: 600; }
 .card-action-popover form .form-control { width: 100%; min-height: 36px; padding: 8px 9px; color: #ddd; background: #303030; border: 1px solid #404040; border-radius: 4px; }
 .card-action-popover form small { color: #9ea5af; font-size: 11px; }
-.card-due-status-form { display: inline-block; margin: 0 0 12px; }
-.card-due-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; color: #163018; background: #8fc94f; border: 1px solid #8fc94f; border-radius: 4px; font-size: 12px; cursor: pointer; }
-.card-due-badge:hover { color: #102512; background: #a3db64; }
-.card-due-badge.is-overdue { color: #ffe1e1; background: #a9343b; border-color: #c64d53; }
-.card-due-badge.is-overdue:hover { background: #bd4047; }
-.card-due-badge.is-complete { color: #163018; background: #8fc94f; border-color: #8fc94f; }
-.card-action-popover .btn-danger { color: #ffdada; border-color: #71383b; }
-.card-action-popover .btn-danger:hover { background: #5e2529; }
+.card-due-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; color: #c5e6d0; background: #1e3d2c; border: 1px solid #4d8060; border-radius: 4px; font-size: 12px; cursor: pointer; }
+.card-due-badge:hover { color: #e0f2e6; background: #255f48; }
+.card-due-badge.is-overdue { color: #ffc0c8; background: #532932; border-color: #8b3038; }
+.card-due-badge.is-overdue:hover { background: #4a1c21; }
+.card-due-badge.is-complete { color: #c5e6d0; background: #1e3d2c; border-color: #4d8060; }
+.card-action-popover .btn-danger { color: #ffc0c8; border-color: #8b3038; }
+.card-action-popover .btn-danger:hover { background: #4a1c21; }
 .card-description-section h2,
 .card-attachments h2 { margin: 19px 0 9px; color: #ccc; font-size: 14px; font-weight: 700; }
 .card-description { color: #ccc; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
